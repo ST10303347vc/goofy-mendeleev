@@ -25,7 +25,7 @@ def main():
         parser.error("Provide a task title.")
 
     try:
-        from .main import database, daily_database, insert_task, list_tasks, refresh_daily_state, update_task_fields
+        from .main import change_task, database, daily_database, insert_task, list_tasks, refresh_daily_state
 
         if args.action == "list":
             with daily_database() as (conn, _):
@@ -38,12 +38,9 @@ def main():
                     result = insert_task(conn, {"title": args.title.strip(), "description": args.notes,
                                                 "repeat_interval": args.repeat, "is_priority": args.priority})
                 else:
-                    result = update_task_fields(conn, args.id, {"completed": True, "progress": 100}, now)
+                    result = change_task(conn, args.id, {"completed": True, "progress": 100, "include_subtasks": True}, now)
                     if result is None:
                         parser.exit(1, f"Task #{args.id} was not found.\n")
-                    for child in result["sub_tasks"]:
-                        update_task_fields(conn, child["id"], {"completed": True, "progress": 100}, now)
-                    result = update_task_fields(conn, args.id, {}, now)
         if args.json:
             print(json.dumps(result, ensure_ascii=False))
         elif args.action == "list":

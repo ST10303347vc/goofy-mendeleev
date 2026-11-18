@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="assets/tailwind.css">
     <link rel="stylesheet" href="assets/icons.css">
     <script src="assets/vue.js" defer></script>
+    <script src="windows-display.js" defer></script>
     <script src="app.js" defer></script>
 
     <link rel="stylesheet" href="styles.css">
@@ -25,7 +26,7 @@
     <div id="app" v-cloak class="w-full h-full max-w-[1600px] mx-auto flex flex-col gap-4 sm:gap-6 relative z-10">
 
         <!-- TOP SECTION -->
-        <div :inert="!!modal" class="flex h-[45%] gap-4 sm:gap-6 w-full flex-shrink-0">
+        <div v-if="!displayOpen && !displayStarting" :inert="!!modal" class="flex h-[45%] gap-4 sm:gap-6 w-full flex-shrink-0">
 
             <!-- TOP LEFT: 30% Width -->
             <div class="w-[30%] glass-panel p-5 flex flex-col h-full overflow-hidden justify-center">
@@ -66,8 +67,8 @@
                 <div class="absolute inset-y-0 left-0 bg-ink/5 transition-all duration-[1000ms] ease-out z-0 pointer-events-none" :style="{ width: dayTimeProgress + '%' }"></div>
 
                 <div class="flex justify-between items-start mb-2 relative z-10">
-                    <button type="button" @click="openModal('habits', $event)" class="seal cursor-pointer hover:opacity-70 transition-opacity" title="Habits">{{ currentDate.toUpperCase() }}</button>
-                    <button type="button" @click="openModal('archive', $event)" class="font-mono text-5xl xl:text-7xl font-light text-ink tracking-tighter tabular-nums cursor-pointer hover:opacity-70 transition-opacity" title="View Archive">{{ currentTime }}</button>
+                    <button type="button" @click="openModal('habits', $event)" @contextmenu="toggleWindowsTheme" class="seal cursor-pointer hover:opacity-70 transition-opacity" aria-label="Open habits" :title="isWindows ? null : 'Habits'">{{ currentDate.toUpperCase() }}</button>
+                    <button ref="dashboardClock" type="button" @click="openModal('archive', $event)" @contextmenu="enterWindowsDisplay" class="font-mono text-5xl xl:text-7xl font-light text-ink tracking-tighter tabular-nums cursor-pointer hover:opacity-70 transition-opacity" aria-label="Open archive" :title="isWindows ? null : 'View Archive'">{{ currentTime }}</button>
                 </div>
 
                 <div class="space-y-4 xl:space-y-6 w-full max-w-2xl relative z-10">
@@ -79,9 +80,9 @@
                                 <span class="text-[10px] font-mono tracking-normal">{{ yearProgress }}%</span>
                             </div>
                         </div>
-                        <button type="button" @click="openReview" aria-label="Open daily reflection" title="Daily reflection" class="absolute inset-0 w-full rounded-full"></button>
+                        <button type="button" @click="openReview" aria-label="Open daily reflection" :title="isWindows ? null : 'Daily reflection'" class="absolute inset-0 w-full rounded-full"></button>
                     </div>
-                    <div class="relative w-full h-8 bg-ink/5 rounded-full overflow-hidden">
+                    <div class="relative w-full h-8 bg-ink/5 rounded-full">
                         <div class="absolute inset-0 flex items-center justify-between px-4 pointer-events-none">
                             <span class="text-[10px] label-jp text-ink-soft">Your Progress</span>
                             <span class="text-[10px] font-mono text-ink-soft tracking-normal">{{ yourProgress }}%</span>
@@ -90,6 +91,7 @@
                             <span class="text-[10px] label-jp">Your Progress</span>
                             <span class="text-[10px] font-mono tracking-normal">{{ yourProgress }}%</span>
                         </div>
+                        <button type="button" @click="openWeeklyReview" aria-label="Your Progress, open weekly review" aria-haspopup="dialog" :title="isWindows ? null : 'Weekly review'" class="absolute inset-0 w-full rounded-full hover:bg-ink/5"></button>
                     </div>
                     <div class="relative w-full h-8 bg-ink/5 rounded-full overflow-hidden">
                         <div class="absolute inset-0 flex items-center justify-between px-4 pointer-events-none">
@@ -107,7 +109,7 @@
         </div>
 
         <!-- BOTTOM SECTION -->
-        <div :inert="!!modal" class="flex-1 w-full relative min-h-0">
+        <div v-if="!displayOpen && !displayStarting" :inert="!!modal" class="flex-1 w-full relative min-h-0">
 
             <!-- BOTTOM LEFT: Tasks (Full Width Container) -->
             <div class="glass-panel p-5 sm:p-6 flex flex-col h-full w-full overflow-hidden">
@@ -115,7 +117,7 @@
                     <h2 class="label-jp text-ink tracking-tight flex items-center gap-2.5">
                         <span>General</span>
                     </h2>
-                    <label v-if="!usesNativeTheme" class="flex items-center gap-2 text-xs text-ink-soft">
+                    <label v-if="!usesNativeTheme" :class="{ invisible: isWindows }" :inert="isWindows" class="flex items-center gap-2 text-xs text-ink-soft">
                         Theme
                         <select :value="browserTheme" @change="setBrowserTheme($event.target.value)" class="border border-ink/20 bg-paper px-2 py-1 text-ink">
                             <option value="light">Light</option>
@@ -199,7 +201,7 @@
             </div>
 
             <!-- FAR RIGHT: Water Column -->
-            <button type="button" data-water-control class="absolute right-0 top-6 bottom-[85px] w-[40px] xl:w-[50px] bg-transparent border border-ink/15 overflow-hidden z-20 cursor-pointer transition-colors duration-500" :class="waterAtBest ? 'border-goldc/30 bg-goldc/5' : ''" @click="drinkWater" :aria-disabled="waterAtBest" :title="waterSummary" :aria-label="waterAtBest ? waterSummary : `Log ${water?.step_ml ?? 150} mL of water. ${waterSummary}`">
+            <button type="button" data-water-control class="absolute right-0 top-6 bottom-[85px] w-[40px] xl:w-[50px] bg-transparent border border-ink/15 overflow-hidden z-20 cursor-pointer transition-colors duration-500" :class="waterAtBest ? 'border-goldc/30 bg-goldc/5' : ''" @click="drinkWater" :aria-disabled="waterAtBest" :title="isWindows ? null : waterSummary" :aria-label="waterAtBest ? waterSummary : `Log ${water?.step_ml ?? 150} mL of water. ${waterSummary}`">
                 <span class="absolute inset-x-0 top-2 flex flex-col text-center font-mono leading-tight text-ink-soft">
                     <span class="text-[8px] font-bold">{{ water?.tier ?? 'Water' }}</span>
                     <span class="text-[9px] whitespace-nowrap">{{ waterAmount }}</span>
@@ -390,6 +392,48 @@
                     </section>
                 </transition>
 
+                <transition name="modal-content">
+                    <section v-if="modal === 'weekly-review'" role="dialog" aria-modal="true" aria-labelledby="weekly-review-title" class="glass-panel w-full max-w-lg max-h-[85vh] overflow-y-auto bg-paper shadow-2xl p-6 relative">
+                        <button ref="closeButton" type="button" @click="closeModal" aria-label="Close weekly review" class="dialog-close dialog-close-corner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+                        <h3 id="weekly-review-title" class="text-ink font-medium mb-4">Weekly review</h3>
+                        <p v-if="weeklyReview.error" role="alert" class="mb-3 text-sm text-ink">{{ weeklyReview.error }}</p>
+                        <template v-if="weeklyReview.record">
+                            <div class="flex items-center justify-between gap-2 mb-4">
+                                <button type="button" @click="loadWeeklyReview(weeklyReview.record.previous_week)" :disabled="weeklyReview.pending || !weeklyReview.record.previous_week" aria-label="Previous week" class="border border-ink/20 px-3 py-2 text-ink disabled:opacity-40">‹</button>
+                                <p aria-live="polite" class="text-xs sm:text-sm text-ink text-center">
+                                    <time :datetime="weeklyReview.record.week_start">{{ formatWeekDate(weeklyReview.record.week_start) }}</time>
+                                    – <time :datetime="weeklyReview.record.week_end">{{ formatWeekDate(weeklyReview.record.week_end) }}</time>
+                                </p>
+                                <button type="button" @click="loadWeeklyReview(weeklyReview.record.next_week)" :disabled="weeklyReview.pending || !weeklyReview.record.next_week" aria-label="Next week" class="border border-ink/20 px-3 py-2 text-ink disabled:opacity-40">›</button>
+                            </div>
+                            <dl class="grid grid-cols-3 gap-2 mb-5 text-center">
+                                <div class="border border-ink/10 p-2">
+                                    <dt class="text-xs text-ink-soft">Training sessions</dt>
+                                    <dd class="mt-1 font-mono text-lg text-ink">{{ weeklyReview.record.training_sessions }}</dd>
+                                </div>
+                                <div class="border border-ink/10 p-2">
+                                    <dt class="text-xs text-ink-soft">Build habit check-ins</dt>
+                                    <dd class="mt-1 font-mono text-lg text-ink">{{ weeklyReview.record.habit_check_ins }}</dd>
+                                </div>
+                                <div class="border border-ink/10 p-2">
+                                    <dt class="text-xs text-ink-soft">Days with water logged</dt>
+                                    <dd class="mt-1 font-mono text-lg text-ink">{{ weeklyReview.record.water_days }}</dd>
+                                </div>
+                            </dl>
+                            <form @submit.prevent="saveWeeklyReview" class="flex flex-col gap-3">
+                                <label for="weekly-review-note" class="text-xs text-ink-soft">What worked this week? What will you carry into next week?</label>
+                                <textarea id="weekly-review-note" v-model="weeklyReview.note" @input="weeklyReview.saved = false" :disabled="weeklyReview.pending" maxlength="2000" rows="4" class="border border-ink/20 p-3 text-sm"></textarea>
+                                <div class="flex items-center gap-3">
+                                    <button type="submit" :disabled="weeklyReview.pending || weeklyReview.note.trim() === weeklyReview.record.note" class="bg-ink text-paper px-4 py-2 text-xs disabled:opacity-40">Save weekly review</button>
+                                    <span v-if="weeklyReview.saved" role="status" class="text-xs text-ink-soft">Saved</span>
+                                </div>
+                            </form>
+                        </template>
+                        <p v-else-if="weeklyReview.pending" role="status" class="text-sm text-ink-soft">Loading weekly review…</p>
+                        <button v-else type="button" @click="loadWeeklyReview()" class="border border-ink/20 px-3 py-2 text-sm text-ink">Try again</button>
+                    </section>
+                </transition>
+
                 <!-- Habits Modal -->
                 <transition name="modal-content">
                     <div v-if="modal === 'habits'" role="dialog" aria-modal="true" aria-label="Habits and shopping" class="glass-panel p-6 sm:p-8 w-full max-w-2xl relative bg-paper shadow-2xl flex flex-col max-h-[85vh]">
@@ -468,10 +512,30 @@
             </div>
         </transition>
 
-        <button type="button" @click="openModal('task', $event)" :inert="!!modal" aria-label="New task" title="New task" class="fixed bottom-6 right-6 z-30 w-12 h-12 bg-ink text-paper flex items-center justify-center hover:bg-ink-soft active:scale-95 transition-all duration-200 shadow-2xl">
+        <button v-if="!displayOpen && !displayStarting" type="button" @click="openModal('task', $event)" :inert="!!modal" aria-label="New task" :title="isWindows ? null : 'New task'" class="fixed bottom-6 right-6 z-30 w-12 h-12 bg-ink text-paper flex items-center justify-center hover:bg-ink-soft active:scale-95 transition-all duration-200 shadow-2xl">
             <i class="ph-light ph-plus text-xl" aria-hidden="true"></i>
         </button>
 
+        <section v-if="displayOpen" class="win-display" aria-label="Progress display">
+            <div class="display-center">
+                <p class="display-date">{{ displayDate }}</p>
+                <button ref="displayClock" class="display-clock" type="button" @click="leaveWindowsDisplay" aria-label="Return to tracker">{{ displayTime }}</button>
+                <div class="display-progress">
+                    <div><span>Your progress</span><strong>{{ displayPoints === null ? '—' : displayPercent + '%' }}</strong></div>
+                    <div class="display-track"><i :style="{width: displayPercent + '%'}"></i></div>
+                </div>
+                <p v-if="displayMessage" class="display-message" role="status">{{ displayMessage }}</p>
+            </div>
+            <footer class="display-footer">
+                <dl class="display-stats">
+                    <div><dt>CPU</dt><dd>{{ health?.cpu ? Math.round(health.cpu.used_percent) + '%' : '—' }}</dd></div>
+                    <div><dt>Memory used</dt><dd>{{ health?.memory ? Math.round(health.memory.used_percent) + '%' : '—' }}</dd></div>
+                    <div><dt>{{ health?.disk?.drive || 'Disk' }} free</dt><dd>{{ health?.disk ? formatDiskSpace(health.disk.free_bytes) : '—' }}</dd></div>
+                </dl>
+                <div class="display-year"><span>Year progress</span><span>{{ yearProgress }}%</span></div>
+                <div class="display-track year-track"><i :style="{width: yearProgress + '%'}"></i></div>
+            </footer>
+        </section>
     </div>
 
 </body>

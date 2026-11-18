@@ -21,7 +21,7 @@ The first design decision is what the year detail view should show when left ope
 - The local task CLI can add, list, and complete tasks from the same Mac. The app reads the same SQLite database and the open dashboard refreshes after CLI edits.
 - The date still opens Habits, now with Build check-ins and Quit lapses. Year Progress opens a private daily reflection. Keyboard focus and progress label contrast are clearer, and web transitions honor Reduce Motion. [Apple Motion guidance](https://developer.apple.com/design/human-interface-guidelines/motion)
 
-The next addition I’d prioritize is a short weekly review that summarizes the work you already log and asks what to carry into next week. After that, named goals such as workouts per week or reading days could make progress more specific. A simple sleep or energy check-in is optional if it helps you understand your patterns.
+**Your Progress** now opens the weekly review. It shows training sessions, Build habit check-ins, and days with water logged. Each week has a note for what to carry forward. Named goals such as workouts per week or reading days could make progress more specific. A simple sleep or energy check-in is optional if it helps you understand your patterns.
 
 ## Apple references
 

@@ -1,8 +1,10 @@
 const { createApp } = Vue
 const clockFormat = new Intl.DateTimeFormat('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
 const dateFormat = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+const weekDateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
 createApp({
+    mixins: [windowsDisplay],
     data() {
         return {
             usesNativeTheme: Boolean(window.goofyNativeTheme),
@@ -42,6 +44,7 @@ createApp({
             reflection: '',
             reflectionSaved: false,
             reflectionLoaded: false,
+            weeklyReview: null,
             todayDateStr: '',
             dayTimeProgress: 0,
             clockInterval: null,
@@ -149,7 +152,8 @@ createApp({
     mounted() {
         window.goofyReloadTasks = async () => { await this.fetchTasks(); await this.fetchStats(); };
         this.syncClock();
-        this.refreshDashboard();
+        if (this.isWindows) this.startWindowsView();
+        else this.refreshDashboard();
         document.addEventListener('visibilitychange', this.syncClock);
         document.addEventListener('keydown', this.onEscape);
     },
@@ -175,22 +179,25 @@ createApp({
             this.clockInterval = null;
             if (document.hidden) return;
             this.updateClock();
-            this.clockInterval = setInterval(this.updateClock, 1000);
+            this.clockInterval = this.displayOpen
+                ? setTimeout(this.syncClock, 60000 - Date.now() % 60000)
+                : setInterval(this.updateClock, 1000);
         },
         refreshDashboard() {
             if (this.dashboardPending) return this.dashboardPending;
-            this.dashboardPending = this.apiCall('/api/dashboard').then(data => {
-                this.tasks = data.tasks;
-                this.todoWorkouts = data.todo_workouts;
-                this.training = data.training ?? this.training;
-                this.applyStats(data.stats);
-                this.applyWater(data.water);
-                this.habits = data.habits;
-                this.shoppingItems = data.shopping_items;
-            }).catch(() => {
+            this.dashboardPending = this.apiCall('/api/dashboard').then(this.applyDashboard).catch(() => {
                 // apiCall already displays the original error alert.
             }).finally(() => { this.dashboardPending = null; });
             return this.dashboardPending;
+        },
+        applyDashboard(data) {
+            this.applyTasks(data.tasks);
+            this.todoWorkouts = data.todo_workouts;
+            this.training = data.training ?? this.training;
+            this.applyStats(data.stats);
+            this.applyWater(data.water);
+            this.habits = data.habits;
+            this.shoppingItems = data.shopping_items;
         },
         async fetchHabits() {
             this.habits = await this.apiCall('/api/habits') || [];
@@ -221,6 +228,55 @@ createApp({
             if (!this.reflectionLoaded) return;
             await this.apiCall('/api/reflection', 'PUT', { note: this.reflection });
             this.reflectionSaved = true;
+        },
+        openWeeklyReview(event) {
+            this.weeklyReview = { record: null, note: '', drafts: {}, pending: false, saved: false, error: '' };
+            this.openModal('weekly-review', event);
+            return this.loadWeeklyReview();
+        },
+        formatWeekDate(date) {
+            return weekDateFormat.format(new Date(`${date}T12:00:00`));
+        },
+        async loadWeeklyReview(week) {
+            const review = this.weeklyReview;
+            if (review.pending) return;
+            if (review.record && review.note !== review.record.note) {
+                review.drafts[review.record.week_start] = review.note;
+            } else if (review.record) {
+                delete review.drafts[review.record.week_start];
+            }
+            review.pending = true;
+            review.error = '';
+            try {
+                const url = week ? `/api/weekly-review?week=${encodeURIComponent(week)}` : '/api/weekly-review';
+                const record = await this.apiCall(url, 'GET', null, { showAlert: false });
+                review.record = record;
+                review.note = review.drafts[record.week_start] ?? record.note;
+                review.saved = false;
+            } catch (error) {
+                review.error = `Could not load the weekly review. ${error.message}`;
+            } finally {
+                review.pending = false;
+            }
+        },
+        async saveWeeklyReview() {
+            const review = this.weeklyReview;
+            if (!review.record || review.pending || review.note.trim() === review.record.note) return;
+            const week = review.record.week_start;
+            review.pending = true;
+            review.error = '';
+            try {
+                const record = await this.apiCall(`/api/weekly-review?week=${encodeURIComponent(week)}`, 'PUT',
+                    { note: review.note }, { showAlert: false });
+                review.record = record;
+                review.note = record.note;
+                delete review.drafts[week];
+                review.saved = true;
+            } catch (error) {
+                review.error = `Could not save the review note. ${error.message}`;
+            } finally {
+                review.pending = false;
+            }
         },
         async deleteHabit(habitId) {
             await this.apiCall(`/api/habits/${habitId}`, 'DELETE');
@@ -300,14 +356,14 @@ createApp({
             const day = String(now.getDate()).padStart(2, '0');
             const newDateStr = `${year}-${month}-${day}`;
             
-            if (this.todayDateStr && this.todayDateStr !== newDateStr) {
+            if (!this.displayOpen && !this.displayStarting && this.todayDateStr && this.todayDateStr !== newDateStr) {
                 this.refreshDashboard();
             }
             this.todayDateStr = newDateStr;
             
             this.dayTimeProgress = ((now.getHours() * 60 + now.getMinutes()) / (24 * 60)) * 100;
         },
-        async apiCall(url, method = 'GET', body = null) {
+        async apiCall(url, method = 'GET', body = null, { showAlert = true } = {}) {
             const options = {
                 method,
                 headers: {
@@ -319,6 +375,10 @@ createApp({
             }
             try {
                 const response = await fetch(url, options);
+                if (response.status === 423 && this.isWindows) {
+                    this.showDisplay();
+                    throw new Error('The tracker display is locked.');
+                }
                 if (!response.ok) {
                     const err = await response.json().catch(()=>({}));
                     throw new Error(err.error || 'Network response was not ok');
@@ -326,7 +386,7 @@ createApp({
                 return await response.json();
             } catch (error) {
                 console.error("API Error:", error);
-                alert("Error: " + error.message);
+                if (showAlert && !this.displayOpen) alert("Error: " + error.message);
                 throw error;
             }
         },
@@ -361,18 +421,7 @@ createApp({
                     this.applyStats(result.stats);
                     return;
                 }
-                if (workout.sub_tasks?.length) {
-                    for (const step of workout.sub_tasks) {
-                        await this.apiCall(`/api/tasks/${step.id}`, 'PUT', { completed: true });
-                        step.completed = true;
-                    }
-                    await this.recalculateParentProgress(workout);
-                } else {
-                    await this.apiCall(`/api/tasks/${workout.id}`, 'PUT', { completed: true, progress: 100 });
-                    workout.completed = true;
-                    workout.progress = 100;
-                    await this.incrementWorkoutStat();
-                }
+                await this.setTaskCompletion(workout.id, true, true);
             } finally {
                 this.trainingPending = null;
             }
@@ -387,16 +436,6 @@ createApp({
             this.applyStats(await this.apiCall('/api/stats'));
         },
 
-        async incrementWorkoutStat() {
-            const res = await this.apiCall('/api/stats/increment_workout', 'POST');
-            if (res) {
-                this.workoutsCompletedThisWeek = res.weekly_workouts;
-                this.yearlyWorkouts = res.yearly_workouts || 0;
-            }
-            // Fetch remaining stats (task_points, water_days) that this endpoint no longer returns
-            await this.fetchStats();
-        },
-
         // --- Todo Workouts ---
         async fetchTodoWorkouts() {
             this.todoWorkouts = await this.apiCall('/api/todo_workouts') || [];
@@ -407,8 +446,28 @@ createApp({
         },
 
         // --- Tasks ---
+        applyTasks(tasks) {
+            this.tasks = tasks;
+            if (this.selectedTask) {
+                const selected = tasks.find(task => task.id === this.selectedTask.id);
+                if (selected) this.selectedTask = selected;
+                else this.closeModal();
+            }
+        },
         async fetchTasks() {
-            this.tasks = await this.apiCall('/api/tasks') || [];
+            this.applyTasks(await this.apiCall('/api/tasks'));
+        },
+        async refreshTasksAndStats() {
+            await Promise.all([this.fetchTasks(), this.fetchStats()]);
+        },
+        async setTaskCompletion(id, completed, includeSubtasks = false) {
+            try {
+                await this.apiCall(`/api/tasks/${id}`, 'PUT', {
+                    completed, progress: completed ? 100 : 0, include_subtasks: includeSubtasks
+                });
+            } finally {
+                await this.refreshTasksAndStats();
+            }
         },
         async addTask() {
             if (!this.newTask.title.trim()) return;
@@ -421,51 +480,11 @@ createApp({
             this.fetchTasks();
             if (this.modal === 'task') this.closeModal();
         },
-        async updateTaskProgress(task, isCheckboxTriggered) {
-            if (isCheckboxTriggered) {
-                task.progress = task.completed ? 100 : 0;
-                if (task.completed && task.sub_tasks.length > 0) {
-                    task.sub_tasks.forEach(st => st.completed = true);
-                } else if (!task.completed && task.sub_tasks.length > 0) {
-                    task.sub_tasks.forEach(st => st.completed = false);
-                }
-            } else {
-                task.completed = task.progress === 100;
-            }
-            
-            await this.apiCall(`/api/tasks/${task.id}`, 'PUT', task);
-            
-            if (isCheckboxTriggered && task.sub_tasks.length > 0) {
-                await Promise.all(task.sub_tasks.map(st => 
-                    this.apiCall(`/api/tasks/${st.id}`, 'PUT', st)
-                ));
-            }
+        async updateTaskProgress(task, includeSubtasks) {
+            await this.setTaskCompletion(task.id, Boolean(task.completed), includeSubtasks);
         },
-        async updateSubTask(virtualTask, subTask) {
-            await this.apiCall(`/api/tasks/${subTask.id}`, 'PUT', subTask);
-            const realParent = this.tasks.find(t => t.id === subTask.parent_id);
-            if (realParent) {
-                await this.recalculateParentProgress(realParent);
-            }
-            await this.fetchStats();
-        },
-        async recalculateParentProgress(parentTask) {
-            const wasCompleted = parentTask.completed;
-            const total = parentTask.sub_tasks.length;
-            if (total === 0) return;
-            
-            const completed = parentTask.sub_tasks.filter(st => st.completed).length;
-            parentTask.progress = Math.round((completed / total) * 100);
-            parentTask.completed = parentTask.progress === 100;
-            
-            await this.apiCall(`/api/tasks/${parentTask.id}`, 'PUT', parentTask);
-            
-            const todayName = new Date().toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
-            const isSpecificWorkout = parentTask.title && this.isWorkoutForDay(parentTask, todayName);
-
-            if (parentTask.completed && !wasCompleted && isSpecificWorkout) {
-                await this.incrementWorkoutStat();
-            }
+        async updateSubTask(_task, subTask) {
+            await this.setTaskCompletion(subTask.id, Boolean(subTask.completed));
         },
         async deleteTask(id) {
             await this.apiCall(`/api/tasks/${id}`, 'DELETE');
@@ -482,10 +501,9 @@ createApp({
         },
 
         // --- Sub Tasks ---
-        async deleteSubTask(parentTask, subId) {
+        async deleteSubTask(_parentTask, subId) {
             await this.apiCall(`/api/tasks/${subId}`, 'DELETE');
-            parentTask.sub_tasks = parentTask.sub_tasks.filter(st => st.id !== subId);
-            this.recalculateParentProgress(parentTask);
+            await this.refreshTasksAndStats();
         },
         async completeNextSubTask(task) {
             const nextSub = task.sub_tasks.find(s => !s.completed);
@@ -497,11 +515,9 @@ createApp({
         async addSubTask(parentTask) {
             const title = this.newSubTaskName[parentTask.id];
             if (!title || !title.trim()) return;
-            const newSub = await this.apiCall('/api/tasks', 'POST', { title, parent_id: parentTask.id });
-            parentTask.sub_tasks.push(newSub);
+            await this.apiCall('/api/tasks', 'POST', { title, parent_id: parentTask.id });
             this.newSubTaskName[parentTask.id] = '';
-            
-            this.recalculateParentProgress(parentTask);
+            await this.refreshTasksAndStats();
         }
     }
 }).mount('#app')

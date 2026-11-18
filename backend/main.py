@@ -10,11 +10,15 @@ if __package__:
     from .quit import clean_day_points, newly_earned_points
     from .storage import ROOT, database_path
     from .training import blocks_for, init_training, record_completion, training_payload
+    from .windows_health import windows_health
+    from .windows_hello import init_hello_storage, install_hello_gate
 else:
     from hydration import BOTTLE_ML as WATER_BOTTLE_ML, TAP_ML as WATER_STEP_ML, log_water, read_water
     from quit import clean_day_points, newly_earned_points
     from storage import ROOT, database_path
     from training import blocks_for, init_training, record_completion, training_payload
+    from windows_health import windows_health
+    from windows_hello import init_hello_storage, install_hello_gate
 
 DB_PATH = database_path()
 
@@ -37,6 +41,12 @@ def disable_api_cache(response):
     if request.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
     return response
+
+
+@app.get("/api/windows-health")
+def get_windows_health():
+    return jsonify(windows_health())
+
 
 def get_db():
     conn = sqlite3.connect(DB_PATH, timeout=10)
@@ -95,6 +105,10 @@ def init_db():
             date TEXT PRIMARY KEY,
             note TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS weekly_reviews (
+            week_start TEXT PRIMARY KEY,
+            note TEXT NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS tasks (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             title TEXT,
@@ -121,18 +135,27 @@ def init_db():
             progress INTEGER DEFAULT 0,
             completed BOOLEAN DEFAULT 0
         );
+        CREATE TABLE IF NOT EXISTS custom_workout_completions (
+            task_id INTEGER NOT NULL,
+            date TEXT NOT NULL,
+            PRIMARY KEY (task_id, date)
+        );
     '''
     with database(write=True) as conn:
         for statement in schema.strip().rstrip(";").split(";"):
             conn.execute(statement)
+        init_hello_storage(conn)
         if "kind" not in {row["name"] for row in conn.execute("PRAGMA table_info(habits)")}:
             conn.execute("ALTER TABLE habits ADD COLUMN kind TEXT NOT NULL DEFAULT 'quit' CHECK (kind IN ('build', 'quit'))")
         init_training(conn, datetime.date.today())
         if "partial_ml" not in {row["name"] for row in conn.execute("PRAGMA table_info(water_log)")}:
             conn.execute("ALTER TABLE water_log ADD COLUMN partial_ml INTEGER NOT NULL DEFAULT 0")
+        if "completion_points" not in {row["name"] for row in conn.execute("PRAGMA table_info(tasks)")}:
+            conn.execute("ALTER TABLE tasks ADD COLUMN completion_points INTEGER")
 
 
 init_db()
+install_hello_gate(app, database)
 
 def reset_daily_workouts(conn, now):
     """Roll over workout totals and user-created weekday workouts."""
@@ -143,6 +166,8 @@ def reset_daily_workouts(conn, now):
         return
 
     if last_day and last_day < today:
+        if last_day.year != today.year:
+            conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('yearly_workouts', '0')")
         if last_day.isocalendar()[:2] != today.isocalendar()[:2]:
             conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('weekly_workouts', '0')")
 
@@ -161,11 +186,7 @@ def reset_daily_workouts(conn, now):
                        SELECT title, ?, 0 FROM tasks WHERE parent_id = ? AND completed = 0""",
                     (prior.isoformat(), workout["id"]),
                 )
-                conn.execute(
-                    """UPDATE tasks SET completed = 0, progress = 0.0, last_completed_at = NULL
-                       WHERE id = ? OR parent_id = ?""",
-                    (workout["id"], workout["id"]),
-                )
+                reset_task_tree(conn, workout["id"])
 
     conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('daily_workout_date', ?)", (today.isoformat(),))
 
@@ -207,6 +228,17 @@ def read_stats(conn):
 def get_stats():
     with daily_database() as (conn, _):
         return jsonify(read_stats(conn))
+
+
+@app.get("/api/public-progress")
+def get_public_progress():
+    with database() as conn:
+        totals = read_stats(conn)
+        last_day = conn.execute("SELECT value FROM settings WHERE key = 'daily_workout_date'").fetchone()
+        yearly_workouts = totals["yearly_workouts"]
+        if last_day and datetime.date.fromisoformat(last_day["value"]).year < datetime.date.today().year:
+            yearly_workouts = 0
+        return jsonify({"task_points": totals["task_points"], "yearly_workouts": yearly_workouts})
 
 def increment_workout_counts(conn):
     counts = {}
@@ -261,12 +293,23 @@ def water_today():
     with database() as conn:
         return jsonify(read_water(conn, datetime.date.today().isoformat()))
 
+def reset_task_tree(conn, task_id):
+    conn.execute(
+        """WITH RECURSIVE tree(id) AS (
+               SELECT ? UNION SELECT tasks.id FROM tasks JOIN tree ON tasks.parent_id = tree.id
+           )
+           UPDATE tasks SET completed = 0, progress = 0, last_completed_at = NULL, completion_points = NULL
+           WHERE id IN (SELECT id FROM tree)""",
+        (task_id,),
+    )
+
+
 def reset_repeating_tasks(conn, now):
-    tasks = conn.execute("SELECT id, repeat_interval, last_completed_at FROM tasks WHERE completed = 1 AND repeat_interval IS NOT NULL AND last_completed_at IS NOT NULL").fetchall()
+    tasks = conn.execute("SELECT id, parent_id, repeat_interval, last_completed_at FROM tasks WHERE completed = 1 AND repeat_interval IS NOT NULL AND last_completed_at IS NOT NULL").fetchall()
     for task in tasks:
         try:
             last = datetime.datetime.fromisoformat(task['last_completed_at'])
-        except Exception:
+        except (TypeError, ValueError):
             continue
             
         reset = False
@@ -278,12 +321,12 @@ def reset_repeating_tasks(conn, now):
                 reset = True
             
         if reset:
-            conn.execute("UPDATE tasks SET completed = 0, progress = 0.0, last_completed_at = NULL WHERE id = ?", (task['id'],))
-            conn.execute("UPDATE tasks SET completed = 0, progress = 0.0 WHERE parent_id = ?", (task['id'],))
+            reset_task_tree(conn, task["id"])
+            update_ancestors(conn, task["parent_id"], now, score=False)
 
 
 def list_tasks(conn):
-    tasks = {row["id"]: dict(row, sub_tasks=[]) for row in conn.execute("SELECT * FROM tasks")}
+    tasks = {row["id"]: task_payload(row, sub_tasks=[]) for row in conn.execute("SELECT * FROM tasks ORDER BY id")}
     roots = []
     for task in tasks.values():
         if task["parent_id"] is None:
@@ -293,6 +336,12 @@ def list_tasks(conn):
             if parent:
                 parent["sub_tasks"].append(task)
     return roots
+
+
+def task_payload(row, **extra):
+    task = dict(row, **extra)
+    task.pop("completion_points")
+    return task
 
 
 @app.route("/api/tasks", methods=["GET"])
@@ -307,40 +356,74 @@ def insert_task(conn, data):
          data.get("repeat_interval"), bool(data.get("is_priority"))),
     )
     task = conn.execute("SELECT * FROM tasks WHERE id = ?", (result.lastrowid,)).fetchone()
-    return dict(task, sub_tasks=[])
+    return task_payload(task, sub_tasks=[])
 
 
 @app.route("/api/tasks", methods=["POST"])
 def create_task():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not isinstance(data.get("title"), str) or not data["title"].strip():
+        return jsonify({"error": "Enter a task title."}), 400
+    data["title"] = data["title"].strip()
+    parent_id = data.get("parent_id")
+    if parent_id is not None and (type(parent_id) is not int or not 0 < parent_id < 2**63):
+        return jsonify({"error": "Invalid parent task."}), 400
+    if data.get("repeat_interval") not in (None, "", "daily", "weekly"):
+        return jsonify({"error": "Choose daily, weekly, or no repeat."}), 400
+    if data.get("description") is not None and not isinstance(data["description"], str):
+        return jsonify({"error": "Enter task notes as text."}), 400
     with database(write=True) as conn:
-        return jsonify(insert_task(conn, request.json))
+        now = datetime.datetime.now()
+        refresh_daily_state(conn, now)
+        if parent_id is not None and not preserve_completion_points(conn, parent_id):
+            return jsonify({"error": "Parent task not found."}), 404
+        task = insert_task(conn, data)
+        update_ancestors(conn, parent_id, now)
+        return jsonify(task)
 
 
-def adjust_task_points(conn, task_id, is_subtask, completing):
-    """Award or reverse task points. Single source of truth for scoring logic.
-    
-    Args:
-        completing: True if task is being completed, False if being uncompleted.
-    """
-    row = conn.execute("SELECT value FROM settings WHERE key = 'task_points'").fetchone()
-    val = int(row['value']) if row else 0
-    
-    if is_subtask:
-        delta = 1
-    else:
-        sub_count = conn.execute("SELECT COUNT(*) as cnt FROM tasks WHERE parent_id = ?", (task_id,)).fetchone()['cnt']
-        # Parent with no sub-tasks acts as its own sub-task (+2 total)
-        delta = 2 if sub_count == 0 else 1
-    
-    if completing:
-        val += delta
-    else:
-        val = max(0, val - delta)
-    
-    conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('task_points', ?)", (str(val),))
+def task_point_value(conn, task):
+    if task["parent_id"] is not None:
+        return 1
+    has_steps = conn.execute("SELECT 1 FROM tasks WHERE parent_id = ? LIMIT 1", (task["id"],)).fetchone()
+    return 1 if has_steps else 2
 
-def update_task_fields(conn, task_id, data, now):
-    old_task = conn.execute("SELECT completed, parent_id FROM tasks WHERE id = ?", (task_id,)).fetchone()
+
+def preserve_completion_points(conn, task_id):
+    task = conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,)).fetchone()
+    if task and task["completed"] and task["completion_points"] is None:
+        conn.execute("UPDATE tasks SET completion_points = ? WHERE id = ?", (task_point_value(conn, task), task_id))
+    return task is not None
+
+
+def record_custom_workout(conn, task_id, title, now):
+    weekdays = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+    title = (title or "").lower()
+    if weekdays[now.weekday()] in title and ("workout" in title or "gym" in title):
+        result = conn.execute(
+            "INSERT OR IGNORE INTO custom_workout_completions VALUES (?, ?)", (task_id, now.date().isoformat()),
+        )
+        if result.rowcount:
+            increment_workout_counts(conn)
+
+
+def update_ancestors(conn, parent_id, now, *, score=True, count_workout=False):
+    visited = set()
+    while parent_id is not None and parent_id not in visited:
+        visited.add(parent_id)
+        completed, total = conn.execute(
+            "SELECT COUNT(CASE WHEN completed THEN 1 END), COUNT(*) FROM tasks WHERE parent_id = ?", (parent_id,),
+        ).fetchone()
+        if not total:
+            return
+        progress = 100 if completed == total else min(99, round(100 * completed / total))
+        result = update_task_fields(conn, parent_id, {"completed": completed == total, "progress": progress},
+                                    now, score=score, count_workout=count_workout)
+        parent_id = result["parent_id"] if result else None
+
+
+def update_task_fields(conn, task_id, data, now, *, score=True, count_workout=False):
+    old_task = conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,)).fetchone()
     if old_task is None:
         return None
 
@@ -351,26 +434,66 @@ def update_task_fields(conn, task_id, data, now):
         value = data[key]
         if key == "completed":
             value = int(bool(value))
-            if value != old_task["completed"]:
-                fields.extend(("completed = ?", "last_completed_at = ?"))
-                values.extend((value, now.isoformat() if value else None))
-                adjust_task_points(conn, task_id, old_task["parent_id"] is not None, completing=bool(value))
+            if value == bool(old_task["completed"]):
+                continue
+            award = old_task["completion_points"]
+            if value or award is None:
+                award = task_point_value(conn, old_task)
+            fields.extend(("completed = ?", "last_completed_at = ?", "completion_points = ?"))
+            values.extend((value, now.isoformat() if value else None, award if value else None))
+            if score:
+                row = conn.execute("SELECT value FROM settings WHERE key = 'task_points'").fetchone()
+                balance = int(row["value"]) if row else 0
+                balance = balance + award if value else max(0, balance - award)
+                conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('task_points', ?)", (str(balance),))
+            if value and count_workout and old_task["parent_id"] is None:
+                record_custom_workout(conn, task_id, data.get("title", old_task["title"]), now)
         else:
             fields.append(f"{key} = ?")
             values.append(value)
     if fields:
         conn.execute(f"UPDATE tasks SET {', '.join(fields)} WHERE id = ?", (*values, task_id))
     task = conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,)).fetchone()
-    children = conn.execute("SELECT * FROM tasks WHERE parent_id = ?", (task_id,))
-    return dict(task, sub_tasks=[dict(child) for child in children])
+    children = conn.execute("SELECT * FROM tasks WHERE parent_id = ? ORDER BY id", (task_id,))
+    return task_payload(task, sub_tasks=[task_payload(child) for child in children])
+
+
+def change_task(conn, task_id, data, now):
+    completed = data.get("completed")
+    result = update_task_fields(conn, task_id, data, now, count_workout=completed is True)
+    if result is None:
+        return None
+    if data.get("include_subtasks"):
+        descendants = conn.execute(
+            """WITH RECURSIVE tree(id) AS (
+                   SELECT id FROM tasks WHERE parent_id = ?
+                   UNION SELECT tasks.id FROM tasks JOIN tree ON tasks.parent_id = tree.id
+               ) SELECT id FROM tree""",
+            (task_id,),
+        ).fetchall()
+        for child in descendants:
+            update_task_fields(conn, child["id"], {"completed": completed, "progress": 100 if completed else 0}, now)
+        result = update_task_fields(conn, task_id, {}, now)
+    if completed is not None:
+        update_ancestors(conn, result["parent_id"], now, count_workout=completed)
+    return result
 
 
 @app.route("/api/tasks/<int:task_id>", methods=["PUT"])
 def update_task(task_id):
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Enter task changes as an object."}), 400
+    if "completed" in data and (type(data["completed"]) not in (int, bool) or data["completed"] not in (0, 1)):
+        return jsonify({"error": "Task completion must be true or false."}), 400
+    if "include_subtasks" in data and (type(data["include_subtasks"]) is not bool or "completed" not in data):
+        return jsonify({"error": "Choose a completion state for the task and its steps."}), 400
+    if "completed" in data:
+        data["completed"] = bool(data["completed"])
     with database(write=True) as conn:
         now = datetime.datetime.now()
         refresh_daily_state(conn, now)
-        task = update_task_fields(conn, task_id, request.json, now)
+        task = change_task(conn, task_id, data, now)
         if task is None:
             return jsonify({"error": "Task not found"}), 404
         return jsonify(task)
@@ -379,8 +502,23 @@ def update_task(task_id):
 @app.route("/api/tasks/<int:task_id>", methods=["DELETE"])
 def delete_task(task_id):
     with database(write=True) as conn:
+        now = datetime.datetime.now()
+        refresh_daily_state(conn, now)
+        task = conn.execute("SELECT parent_id FROM tasks WHERE id = ?", (task_id,)).fetchone()
+        parent_id = task["parent_id"] if task else None
+        if parent_id is not None:
+            preserve_completion_points(conn, parent_id)
         conn.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
+        update_ancestors(conn, parent_id, now)
         return jsonify({"success": True})
+
+
+def habit_boundary(value):
+    try:
+        return datetime.datetime.fromisoformat(value).date()
+    except (TypeError, ValueError):
+        return None
+
 
 def auto_complete_habits(conn, today):
     """Credit completed calendar days since the last quit-streak boundary."""
@@ -388,9 +526,8 @@ def auto_complete_habits(conn, today):
     habits = conn.execute("SELECT id, streak, last_completed_at FROM habits WHERE kind = 'quit'").fetchall()
     points_to_add = 0
     for habit in habits:
-        last_completed = habit['last_completed_at']
-        if last_completed and last_completed < today_str:
-            last_date = datetime.date.fromisoformat(last_completed)
+        last_date = habit_boundary(habit["last_completed_at"])
+        if last_date and last_date < today:
             days_diff = (today - last_date).days
             previous_streak = habit['streak'] or 0
             streak = previous_streak + days_diff
@@ -446,8 +583,8 @@ def habit_payload(conn, row, today):
             latest = next(entries, None)
         habit.update(streak=streak, checked_today=checked)
     else:
-        boundary = habit["last_completed_at"]
-        habit["lapsed_today"] = bool(boundary and boundary > today.isoformat())
+        boundary = habit_boundary(habit["last_completed_at"])
+        habit["lapsed_today"] = bool(boundary and boundary > today)
         # Text preserves exact point values beyond JavaScript's integer range.
         habit["next_clean_day_points"] = str(clean_day_points(max(0, habit["streak"] or 0) + 1))
     return habit
@@ -515,6 +652,57 @@ def reflection():
         return jsonify({"date": today, "note": row["note"] if row else ""})
 
 
+@app.route("/api/weekly-review", methods=["GET", "PUT"])
+def weekly_review():
+    today = datetime.date.today()
+    current_week = today - datetime.timedelta(days=today.weekday())
+    requested = request.args.get("week")
+    if requested is None and request.method == "GET":
+        week = current_week
+    else:
+        try:
+            week = datetime.date.fromisoformat(requested or "")
+        except ValueError:
+            return jsonify({"error": "Choose a week starting on a Monday."}), 400
+        if week.isoformat() != requested or week.weekday() != 0 or week > current_week:
+            return jsonify({"error": "Choose the current week or an earlier week starting on a Monday."}), 400
+
+    start = week.isoformat()
+    end = (week + datetime.timedelta(days=6)).isoformat()
+    saving = request.method == "PUT"
+    if saving:
+        data = request.get_json(silent=True)
+        note = data.get("note") if isinstance(data, dict) else None
+        if not isinstance(note, str) or len(note) > 2000:
+            return jsonify({"error": "Keep the review note to 2,000 characters."}), 400
+
+    with database(write=saving) as conn:
+        if saving:
+            conn.execute(
+                """INSERT INTO weekly_reviews (week_start, note) VALUES (?, ?)
+                   ON CONFLICT(week_start) DO UPDATE SET note = excluded.note""",
+                (start, note.strip()),
+            )
+        summary = conn.execute(
+            """SELECT
+                (SELECT COUNT(*) FROM training_completions WHERE day BETWEEN :start AND :through
+                    AND kind = 'session') AS training_sessions,
+                (SELECT COUNT(*) FROM habit_check_ins WHERE date BETWEEN :start AND :through) AS habit_check_ins,
+                (SELECT COUNT(*) FROM water_log WHERE date BETWEEN :start AND :through
+                    AND (count > 0 OR partial_ml > 0)) AS water_days,
+                (SELECT note FROM weekly_reviews WHERE week_start = :start) AS note""",
+            {"start": start, "through": min(end, today.isoformat())},
+        ).fetchone()
+        return jsonify({
+            **dict(summary),
+            "note": summary["note"] or "",
+            "week_start": start,
+            "week_end": end,
+            "previous_week": (week - datetime.timedelta(days=7)).isoformat() if week > datetime.date.min else None,
+            "next_week": (week + datetime.timedelta(days=7)).isoformat() if week < current_week else None,
+        })
+
+
 @app.route("/api/habits/<int:habit_id>", methods=["DELETE"])
 def delete_habit(habit_id):
     with database(write=True) as conn:
@@ -571,9 +759,14 @@ def get_shopping_items():
 
 @app.route("/api/shopping", methods=["POST"])
 def create_shopping_item():
-    data = request.json
-    name = data.get('name', '')
-    level = int(data.get('level', 1))
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not isinstance(data.get("name"), str) or not data["name"].strip():
+        return jsonify({"error": "Enter a shopping item name."}), 400
+    name, level = data["name"].strip(), data.get("level", 1)
+    if isinstance(level, str) and level in tuple(str(i) for i in range(1, 11)):
+        level = int(level)
+    if type(level) is not int or not 1 <= level <= 10:
+        return jsonify({"error": "Choose a shopping level from 1 to 10."}), 400
     points_required = level * 2
     with database(write=True) as conn:
         conn.execute("INSERT INTO shopping_items (name, level, points_required, progress) VALUES (?, ?, ?, 0)",
@@ -589,6 +782,7 @@ def delete_shopping_item(item_id):
 @app.route("/api/shopping/<int:item_id>/complete", methods=["POST"])
 def complete_shopping_item(item_id):
     with database(write=True) as conn:
+        refresh_daily_state(conn, datetime.datetime.now())
         item = conn.execute("SELECT points_required, completed FROM shopping_items WHERE id = ?", (item_id,)).fetchone()
         if item and not item['completed']:
             points_cost = item['points_required']
