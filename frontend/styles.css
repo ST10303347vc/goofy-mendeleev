@@ -231,7 +231,9 @@ body {
 .modal-leave-active { transition: opacity 0.2s ease; }
 .modal-enter-from,
 .modal-leave-to { opacity: 0; }
-.modal-leave-active { pointer-events: none; }
+/* Keep a second tap on the fading overlay from reopening the clock beneath it. */
+.modal-leave-active { pointer-events: auto; }
+.modal-leave-active > * { pointer-events: none; }
 
 .dialog-close {
     position: relative;
@@ -241,16 +243,16 @@ body {
     place-items: center;
     width: 44px;
     height: 44px;
+    touch-action: manipulation;
     color: var(--text-muted);
 }
 .dialog-close-corner { position: absolute; top: 12px; right: 12px; }
+.dialog-close::before { content: ''; position: absolute; inset: -4px; }
 .dialog-close:hover { color: var(--text-main); background: rgb(var(--ink-rgb) / 0.08); }
 .dialog-close svg { width: 20px; height: 20px; pointer-events: none; }
 
-.modal-content-enter-active { transition: all 0.3s ease; }
-.modal-content-leave-active { transition: all 0.2s ease; }
-.modal-content-enter-from { opacity: 0; transform: translateY(10px); }
-.modal-content-leave-to   { opacity: 0; transform: translateY(-4px); }
+.modal-content-enter-active, .modal-content-leave-active { transition: opacity 160ms ease; }
+.modal-content-enter-from, .modal-content-leave-to { opacity: 0; }
 
 .animate-spin-slow { animation: spin 4s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -279,6 +281,16 @@ body {
 .water-gold-glow { box-shadow: 0 0 18px rgb(var(--gold-rgb) / 0.5); }
 .water-peak-glow { box-shadow: 0 0 22px rgb(var(--gold-rgb) / 0.7); }
 
+.dashboard-day {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: -1;
+    pointer-events: none;
+    background: rgb(var(--indigo-rgb) / 0.065);
+    box-shadow: inset -1px 0 rgb(var(--indigo-rgb) / 0.13);
+    transition: width 900ms ease-in-out;
+}
+
 .win-display {
     --display-accent: #405389;
     --display-halo: #cad8ec;
@@ -305,21 +317,17 @@ body {
     --display-warmth: #382c2a;
 }
 
-.win-display::before {
-    content: '';
-    position: fixed;
+.win-display .display-day {
+    position: absolute;
     z-index: -1;
-    inset: 0;
+    inset: 0 auto 0 0;
+    width: var(--day-fill);
     pointer-events: none;
     background:
-        radial-gradient(ellipse at 36% 35%, var(--display-halo), transparent 61%),
-        radial-gradient(ellipse at 85% 28%, var(--display-warmth), transparent 53%);
-    opacity: 0.72;
-    animation: display-ambient 26s ease-in-out infinite alternate;
-}
-
-@keyframes display-ambient {
-    to { opacity: 0.42; }
+        radial-gradient(ellipse at 10% 5%, var(--display-warmth), transparent 80%),
+        var(--display-halo);
+    box-shadow: inset -1px 0 var(--display-rule);
+    transition: width 900ms ease-in-out;
 }
 
 .win-display .display-center {
@@ -461,11 +469,11 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .win-display::before { animation: none; }
+    .win-display .display-day { transition: none; }
 }
 
 @media (forced-colors: active) {
-    .win-display::before { display: none; }
+    .win-display .display-day { background: Canvas; border-right: 2px solid Highlight; }
     .win-display .display-date,
     .win-display .display-footer,
     .win-display .display-stats > div + div { border-color: CanvasText; }

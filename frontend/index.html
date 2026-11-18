@@ -24,6 +24,7 @@
     <!-- Background Scene Removed for Minimalist Theme -->
 
     <div id="app" v-cloak class="w-full h-full max-w-[1600px] mx-auto flex flex-col gap-4 sm:gap-6 relative z-10">
+        <div v-if="isWindows && !displayStarting && !displayOpen" :key="todayDateStr" class="dashboard-day" aria-hidden="true" :style="{ width: dayTimeProgress + '%' }"></div>
 
         <!-- TOP SECTION -->
         <div v-if="!displayOpen && !displayStarting" :inert="!!modal" class="flex h-[45%] gap-4 sm:gap-6 w-full flex-shrink-0">
@@ -64,7 +65,7 @@
             <!-- TOP RIGHT: 70% Width -->
             <div class="flex-1 glass-panel p-6 sm:p-8 flex flex-col h-full overflow-hidden justify-between relative">
                 <!-- Day Time Progress Background -->
-                <div class="absolute inset-y-0 left-0 bg-ink/5 transition-all duration-[1000ms] ease-out z-0 pointer-events-none" :style="{ width: dayTimeProgress + '%' }"></div>
+                <div v-if="!isWindows" class="absolute inset-y-0 left-0 bg-ink/5 transition-all duration-[1000ms] ease-out z-0 pointer-events-none" :style="{ width: dayTimeProgress + '%' }"></div>
 
                 <div class="flex justify-between items-start mb-2 relative z-10">
                     <button type="button" @click="openModal('habits', $event)" @contextmenu="toggleWindowsTheme" class="seal cursor-pointer hover:opacity-70 transition-opacity" aria-label="Open habits" :title="isWindows ? null : 'Habits'">{{ currentDate.toUpperCase() }}</button>
@@ -516,7 +517,8 @@
             <i class="ph-light ph-plus text-xl" aria-hidden="true"></i>
         </button>
 
-        <section v-if="displayOpen" class="win-display" aria-label="Progress display">
+        <section v-if="displayOpen" class="win-display" aria-label="Progress display" :style="{ '--day-fill': dayTimeProgress + '%' }">
+            <div :key="todayDateStr" class="display-day" role="progressbar" aria-label="Day elapsed" :aria-valuenow="Math.round(dayTimeProgress)"></div>
             <div class="display-center">
                 <p class="display-date">{{ displayDate }}</p>
                 <button ref="displayClock" class="display-clock" type="button" @click="leaveWindowsDisplay" aria-label="Return to tracker">{{ displayTime }}</button>
