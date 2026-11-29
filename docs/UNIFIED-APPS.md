@@ -20,6 +20,8 @@ The desktop project retains its existing history and launch paths.
 
 The iOS app has **not** been converted to Swift. Swift files in `macos/`
 implement the Mac desktop shell. A Swift iOS rewrite would be a separate project.
+The current migration toward native Apple, Android and Windows applications is
+described in [NATIVE-MIGRATION.md](NATIVE-MIGRATION.md).
 
 The imported workspace keeps its own package manifest and lockfile. This keeps
 its React/Expo dependencies and Tailwind 4 web tooling separate from the desktop
@@ -50,6 +52,7 @@ npm run mobile:workout
 `npm run mobile:tasks -- --clear`. Use `--ios` on a Mac with an installed iOS
 simulator. Windows can start Metro and serve a compatible physical device;
 it cannot build or run Apple's iOS simulator locally.
+The Workout target currently opens a placeholder; use Tasks for workout features.
 
 ```sh
 npm run web:limit-break
