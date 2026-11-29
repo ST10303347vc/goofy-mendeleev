@@ -1,0 +1,10 @@
+<Application x:Class="LimitBreak.Windows.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Application.Resources>
+    <Style TargetType="Button">
+      <Setter Property="Padding" Value="16,9"/><Setter Property="Margin" Value="0,0,8,0"/>
+      <Setter Property="Background" Value="#E8EDF5"/><Setter Property="Foreground" Value="#18304D"/>
+      <Setter Property="BorderThickness" Value="0"/><Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style TargetType="TextBox"><Setter Property="Padding" Value="9"/><Setter Property="BorderBrush" Value="#BBC8D8"/></Style>
+  </Application.Resources>
+</Application>

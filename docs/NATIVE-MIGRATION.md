@@ -6,10 +6,10 @@ Build one product in one repository, with platform-specific applications:
 
 | Device | Planned implementation | Status |
 | --- | --- | --- |
-| iPhone | Swift, SwiftUI, shared Swift domain package | Domain foundation started; no native app target yet |
-| Mac | Swift, SwiftUI and AppKit for Mac-specific integration | Existing AppKit/WebKit shell; native UI rewrite pending |
-| Android | Kotlin, Jetpack Compose | Domain foundation started; no Android app target yet |
-| Windows | C# and a native desktop UI | Existing implementation uses a web UI; native UI rewrite pending |
+| iPhone | Swift, SwiftUI, shared Swift domain package | Offline task and habit preview; requires Xcode verification |
+| Mac | Swift, SwiftUI and AppKit for Mac-specific integration | Task, habit and water preview using the existing backend; requires Mac verification |
+| Android | Kotlin, Jetpack Compose | Offline task and habit preview; device checks still required |
+| Windows | C# and a native desktop UI | WPF task, habit and water preview using the existing backend; build and backend smoke checks pass |
 
 WinUI 3 is the preferred Windows direction; check its packaging and deployment
 requirements against the existing installer before committing to it. The current
@@ -18,10 +18,18 @@ not in this branch. Inventory that work before making a Windows implementation
 choice. Windows and Mac should have separate app targets and system integrations;
 Apple devices can share Swift domain code and suitable views.
 
-`native/apple/` is a Swift package for reusable domain code. `native/android/core/`
-contains portable Kotlin domain code. `native/fixtures/` has shared behavior
-examples. These are not complete applications. Keep the existing apps runnable
-until their native replacements pass the release gates below.
+`native/apple/`, `native/android/`, `native/macos/`, and `native/windows/`
+contain the native previews; their READMEs explain setup and limitations.
+`native/fixtures/` has shared behavior examples. These previews are not complete
+applications. Keep the existing apps runnable until their replacements pass the
+release gates below.
+
+The mobile previews use separate local stores, and do not read the original
+mobile SQLite databases or implement full pillar/global XP. The Windows preview
+uses a separate database with the established desktop backend. The Mac prototype
+connects to a desktop server started separately and can change that server's
+database; use a test database during evaluation. Neither desktop prototype
+implements the full desktop interface or a packaged release.
 
 ## Scope inventory
 
