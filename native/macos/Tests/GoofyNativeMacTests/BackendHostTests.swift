@@ -58,7 +58,7 @@ final class BackendHostTests: XCTestCase {
         printf 'DY 43210\\n'
         /bin/cat >/dev/null
         printf 'stopped' > stopped
-        ""
+        """
         )
         let host = BackendHost()
         defer { host.stop(); try? FileManager.default.removeItem(at: root) }
