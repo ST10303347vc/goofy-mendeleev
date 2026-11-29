@@ -13,6 +13,16 @@ struct BackendConfiguration {
     let python: URL
     let database: URL
 
+    /// Match the backend's local calendar date rather than UTC date strings.
+    static func localDay(_ date: Date, timeZone: TimeZone = .current) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = timeZone
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: date)
+    }
+
     static var previewDatabase: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Goofy Native Mac Preview", isDirectory: true)

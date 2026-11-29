@@ -57,6 +57,7 @@ private final class TrackerModel: ObservableObject {
     @Published var tasks: [TrackerTask] = []
     @Published var habits: [TrackerHabit] = []
     @Published var waterML = 0
+    private var loadedDay: String?
     @Published var waterCanTap = false
     @Published var habitTitle = ""
     @Published var habitKind = "build"
@@ -105,7 +106,7 @@ private final class TrackerModel: ObservableObject {
         guard !busy else { return }
         busy = true
         connected = false
-        tasks = []; habits = []; waterML = 0; waterCanTap = false
+        tasks = []; habits = []; waterML = 0; waterCanTap = false; loadedDay = nil
         defer { busy = false }
         do {
             guard !repository.isEmpty, !python.isEmpty else {
@@ -155,14 +156,35 @@ private final class TrackerModel: ObservableObject {
         }
         guard let habitValues = try await request("/api/habits") as? [[String: Any]],
               let water = try await request("/api/water/today") as? [String: Any],
-              let total = water["total_ml"] as? Int else { throw TrackerError.invalidResponse }
+              let total = water["total_ml"] as? Int,
+              let day = water["date"] as? String else { throw TrackerError.invalidResponse }
         let newTasks = try values.map(TrackerTask.init)
         let newHabits = try habitValues.map(TrackerHabit.init)
         tasks = newTasks
         habits = newHabits
         waterML = total
         waterCanTap = water["next_tier"] is [String: Any]
+        loadedDay = day
         connected = true
+    }
+
+    private func localDay() -> String {
+        BackendConfiguration.localDay(Date())
+    }
+
+    func refreshIfDayChanged() async {
+        guard connected, !busy, loadedDay != localDay() else { return }
+        await refresh()
+    }
+
+    /// Avoid applying a stale check-in or completion state to a new local day.
+    private func ensureCurrentDay() async -> Bool {
+        guard loadedDay == localDay() else {
+            await refresh()
+            if connected { message = "A new day has started. Review today's data and try again." }
+            return false
+        }
+        return true
     }
 
     func refresh() async {
@@ -188,6 +210,7 @@ private final class TrackerModel: ObservableObject {
 
     func setCompleted(_ task: TrackerTask) async {
         guard !busy, connected else { return }
+        guard await ensureCurrentDay(), !busy, connected else { return }
         busy = true
         defer { busy = false }
         do {
@@ -212,6 +235,7 @@ private final class TrackerModel: ObservableObject {
 
     func updateHabit(_ habit: TrackerHabit) async {
         guard !busy, connected else { return }
+        guard await ensureCurrentDay(), !busy, connected else { return }
         busy = true
         defer { busy = false }
         do {
@@ -227,6 +251,7 @@ private final class TrackerModel: ObservableObject {
 
     func addWater() async {
         guard !busy, connected else { return }
+        guard await ensureCurrentDay(), !busy, connected else { return }
         busy = true
         defer { busy = false }
         do {
@@ -261,6 +286,8 @@ private struct TaskRow: View {
 private struct ContentView: View {
     @StateObject private var model = TrackerModel()
     @State private var lapseHabit: TrackerHabit?
+    @Environment(\.scenePhase) private var scenePhase
+    private let refreshTimer = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Tasks").font(.largeTitle.bold())
@@ -338,6 +365,10 @@ private struct ContentView: View {
         }
         .padding(20)
         .frame(minWidth: 500, minHeight: 400)
+        .onReceive(refreshTimer) { _ in Task { await model.refreshIfDayChanged() } }
+        .onChange(of: scenePhase) { phase in
+            if phase == .active { Task { await model.refreshIfDayChanged() } }
+        }
         .alert("Record a lapse?", isPresented: Binding(
             get: { lapseHabit != nil }, set: { if !$0 { lapseHabit = nil } }
         ), presenting: lapseHabit) { habit in

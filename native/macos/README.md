@@ -45,6 +45,10 @@ bounded tail of Python's error output. Refresh reloads state; if an action fails
 refresh or restart and check saved state before retrying an increment such as
 water or a lapse.
 
+The preview refreshes day-based state after foregrounding and when the local
+calendar date changes. If a stale action is attempted across midnight, it
+refreshes first and asks you to review today's values before trying again.
+
 ```sh
 swift build --package-path native/macos
 swift test --package-path native/macos

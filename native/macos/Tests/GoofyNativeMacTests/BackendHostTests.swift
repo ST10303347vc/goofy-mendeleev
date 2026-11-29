@@ -2,6 +2,13 @@ import XCTest
 @testable import GoofyNativeMac
 
 final class BackendHostTests: XCTestCase {
+    func testLocalDayUsesDeviceTimezoneAcrossMidnight() throws {
+        let date = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-03-28T23:30:00Z"))
+        let berlin = try XCTUnwrap(TimeZone(identifier: "Europe/Berlin"))
+        let utc = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
+        XCTAssertEqual(BackendConfiguration.localDay(date, timeZone: berlin), "2026-03-29")
+        XCTAssertEqual(BackendConfiguration.localDay(date, timeZone: utc), "2026-03-28")
+    }
     private func fixture(script: String) throws -> (BackendConfiguration, URL) {
         let root = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
             .appendingPathComponent("goofy-host-test-\(UUID().uuidString)", isDirectory: true)
