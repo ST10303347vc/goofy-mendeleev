@@ -6,8 +6,8 @@ Build one product in one repository, with platform-specific applications:
 
 | Device | Planned implementation | Status |
 | --- | --- | --- |
-| iPhone | Swift, SwiftUI, shared Swift domain package | Offline task and habit preview; requires Xcode verification |
-| Mac | Swift, SwiftUI and AppKit for Mac-specific integration | Task, habit and water preview using the existing backend; requires Mac verification |
+| iPhone | Swift, SwiftUI, shared Swift domain package | Offline task and habit preview; simulator build passes, device testing pending |
+| Mac | Swift, SwiftUI and AppKit for Mac-specific integration | Task, habit and water preview using the existing backend; build passes, UI testing pending |
 | Android | Kotlin, Jetpack Compose | Offline task and habit preview; device checks still required |
 | Windows | C# and a native desktop UI | WPF task, habit and water preview using the existing backend; build and backend smoke checks pass |
 

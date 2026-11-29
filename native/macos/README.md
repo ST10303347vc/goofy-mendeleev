@@ -16,4 +16,5 @@ GOOFY_DB_PATH="$HOME/Library/Application Support/Goofy Native Preview/tracker.db
 In another terminal run `swift run --package-path native/macos GoofyNativeMac`.
 Connect to port 8000 or the port shown by the server. This prototype can change
 whichever database the server opens; keep a backup when evaluating real data.
-It has not been built or tested with Xcode yet.
+The Swift package builds on the macOS GitHub runner. Manual UI and live-device
+testing have not yet been completed.

@@ -46,9 +46,9 @@ xcodebuild -project native/apple/iOS/LimitBreakNative.xcodeproj \
 
 Package tests cover XP fixtures, creation/restart, repeated completion, validation,
 write failures (including completion rollback), and preservation of unsupported
-or corrupt files. Tests have been authored but cannot be executed in the Windows
-development environment, which has no Swift toolchain or Xcode. Project build,
-simulator, signing, device accessibility, and UI integration remain unverified.
+or corrupt files. The package tests and simulator build passed on the macOS
+GitHub runner. Simulator interaction, signing, device accessibility, and UI
+integration remain unverified.
 
 Before accepting this slice on a Mac, run the commands above and verify:
 
