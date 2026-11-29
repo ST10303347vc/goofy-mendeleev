@@ -2,21 +2,22 @@ import Foundation
 
 public struct OfflineTask: Codable, Identifiable, Equatable {
     public let id: UUID
-    public let title: String
-    public let difficulty: Int
-    public let rewardXP: Int
+    public fileprivate(set) var title: String
+    public fileprivate(set) var difficulty: Int
+    public fileprivate(set) var rewardXP: Int
     public let createdAt: Date
     public fileprivate(set) var completedAt: Date?
     public fileprivate(set) var earnedXP: Int
 }
 
 public enum OfflineTaskError: LocalizedError {
-    case emptyTitle, missingTask, unsupportedVersion, invalidData
+    case emptyTitle, missingTask, completedTask, unsupportedVersion, invalidData
 
     public var errorDescription: String? {
         switch self {
         case .emptyTitle: return "Enter a task title."
         case .missingTask: return "This task could not be found."
+        case .completedTask: return "Reopen this task before editing or deleting it."
         case .unsupportedVersion: return "This task file needs a newer version of the app. Your file has not been changed."
         case .invalidData: return "The task file could not be validated. Your file has not been changed."
         }
@@ -76,6 +77,43 @@ public final class OfflineTaskStore {
         var updated = tasks
         updated[index].completedAt = now
         updated[index].earnedXP = updated[index].rewardXP
+        try persist(updated)
+    }
+
+    /// Reopening reverses this task's recorded reward exactly once.
+    public func reopen(id: UUID) throws {
+        guard let index = tasks.firstIndex(where: { $0.id == id }) else {
+            throw OfflineTaskError.missingTask
+        }
+        guard tasks[index].completedAt != nil else { return }
+        var updated = tasks
+        updated[index].completedAt = nil
+        updated[index].earnedXP = 0
+        try persist(updated)
+    }
+
+    public func update(id: UUID, title: String, difficulty: Int) throws {
+        guard let index = tasks.firstIndex(where: { $0.id == id }) else {
+            throw OfflineTaskError.missingTask
+        }
+        guard tasks[index].completedAt == nil else { throw OfflineTaskError.completedTask }
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { throw OfflineTaskError.emptyTitle }
+        let difficulty = min(10, max(1, difficulty))
+        var updated = tasks
+        updated[index].title = title
+        updated[index].difficulty = difficulty
+        updated[index].rewardXP = TaskXP.reward(difficulty: difficulty)
+        try persist(updated)
+    }
+
+    public func delete(id: UUID) throws {
+        guard let index = tasks.firstIndex(where: { $0.id == id }) else {
+            throw OfflineTaskError.missingTask
+        }
+        guard tasks[index].completedAt == nil else { throw OfflineTaskError.completedTask }
+        var updated = tasks
+        updated.remove(at: index)
         try persist(updated)
     }
 

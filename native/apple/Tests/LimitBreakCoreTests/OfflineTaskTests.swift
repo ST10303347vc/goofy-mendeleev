@@ -4,6 +4,30 @@ import XCTest
 
 final class OfflineTaskTests: XCTestCase {
     @MainActor
+    func testReopenEditDeleteAndRestart() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("tasks.json")
+        let store = try OfflineTaskStore(fileURL: url)
+        let task = try store.create(title: "First title", difficulty: 1)
+        try store.complete(id: task.id)
+        XCTAssertThrowsError(try store.update(id: task.id, title: "Changed", difficulty: 10))
+        XCTAssertThrowsError(try store.delete(id: task.id))
+        XCTAssertEqual(store.earnedXP, 13)
+        try store.reopen(id: task.id)
+        try store.reopen(id: task.id)
+        XCTAssertEqual(store.earnedXP, 0)
+        try store.update(id: task.id, title: "  Revised  ", difficulty: 10)
+        XCTAssertEqual(store.tasks[0].title, "Revised")
+        XCTAssertEqual(store.tasks[0].rewardXP, 85)
+        try store.complete(id: task.id)
+        XCTAssertEqual(try OfflineTaskStore(fileURL: url).earnedXP, 85)
+        try store.reopen(id: task.id)
+        try store.delete(id: task.id)
+        XCTAssertTrue(try OfflineTaskStore(fileURL: url).tasks.isEmpty)
+    }
+
+    @MainActor
     func testCreateCompleteAndRestartAwardsOnce() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

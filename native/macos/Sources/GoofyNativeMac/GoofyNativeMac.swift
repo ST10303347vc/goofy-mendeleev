@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 private struct TrackerTask: Identifiable {
     let id: Int
@@ -59,16 +60,77 @@ private final class TrackerModel: ObservableObject {
     @Published var waterCanTap = false
     @Published var habitTitle = ""
     @Published var habitKind = "build"
-    @Published var port = "8000"
+    @Published var repository = UserDefaults.standard.string(forKey: "nativePreviewRepository") ?? ""
+    @Published var python = UserDefaults.standard.string(forKey: "nativePreviewPython") ?? ""
     @Published var title = ""
     @Published var message: String?
     @Published var busy = false
     @Published var connected = false
+    private let backend = BackendHost.shared
+    var backendRunning: Bool { backend.running }
+    private let session: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.connectionProxyDictionary = [:]
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return URLSession(configuration: configuration)
+    }()
+
+    init() {
+        backend.onExit = { [weak self] in
+            self?.connected = false
+            self?.message = "The preview backend stopped. Start it again to continue."
+        }
+    }
+
+    func chooseRepository() {
+        let panel = NSOpenPanel()
+        panel.title = "Choose the Goofy repository"
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        if panel.runModal() == .OK, let url = panel.url { repository = url.path }
+    }
+
+    func choosePython() {
+        let panel = NSOpenPanel()
+        panel.title = "Choose a Python 3 executable with requirements.txt installed"
+        panel.canChooseDirectories = false
+        panel.canChooseFiles = true
+        panel.showsHiddenFiles = true
+        panel.allowsMultipleSelection = false
+        if panel.runModal() == .OK, let url = panel.url { python = url.path }
+    }
+
+    func start() async {
+        guard !busy else { return }
+        busy = true
+        connected = false
+        tasks = []; habits = []; waterML = 0; waterCanTap = false
+        defer { busy = false }
+        do {
+            guard !repository.isEmpty, !python.isEmpty else {
+                throw TrackerError.server("Choose a repository and Python interpreter first.")
+            }
+            try await backend.start(BackendConfiguration(
+                repository: URL(fileURLWithPath: repository, isDirectory: true),
+                python: URL(fileURLWithPath: python), database: BackendConfiguration.previewDatabase))
+            UserDefaults.standard.set(repository, forKey: "nativePreviewRepository")
+            UserDefaults.standard.set(python, forKey: "nativePreviewPython")
+            try await fetch()
+            message = nil
+        } catch { backend.stop(); message = error.localizedDescription }
+    }
+
+    func stop() {
+        backend.stop()
+        connected = false
+        tasks = []; habits = []; waterML = 0; waterCanTap = false
+    }
 
     private func request(_ path: String, method: String = "GET", body: [String: Any]? = nil) async throws -> Any {
-        guard let number = Int(port), (1...65535).contains(number),
+        guard backend.running, let number = backend.port,
               let url = URL(string: "http://127.0.0.1:\(number)\(path)") else {
-            throw TrackerError.server("Enter a valid local port.")
+            throw TrackerError.server("Start the preview backend first.")
         }
         var request = URLRequest(url: url)
         request.httpMethod = method
@@ -77,7 +139,7 @@ private final class TrackerModel: ObservableObject {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = try JSONSerialization.data(withJSONObject: body)
         }
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw TrackerError.invalidResponse }
         let value = try JSONSerialization.jsonObject(with: data)
         guard (200..<300).contains(http.statusCode) else {
@@ -202,22 +264,28 @@ private struct ContentView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Tasks").font(.largeTitle.bold())
-            Text("Connect to the Goofy Mendeleev server running on this Mac.")
+            Text("Native preview · Separate local database")
                 .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Button("Repository…") { model.chooseRepository() }
+                    Text(model.repository.isEmpty ? "Choose this repository" : model.repository)
+                        .lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+                }
+                HStack {
+                    Button("Python…") { model.choosePython() }
+                    Text(model.python.isEmpty ? "Choose Python 3 with Flask installed" : model.python)
+                        .lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+                }
+            }.disabled(model.busy || model.backendRunning)
             HStack {
-                TextField("Local port", text: $model.port).frame(width: 90)
-                    .accessibilityLabel("Local server port")
-                    .disabled(model.busy)
-                    .onChange(of: model.port) { _ in
-                        model.connected = false
-                        model.tasks = []
-                        model.habits = []
-                        model.waterML = 0
-                        model.waterCanTap = false
-                    }
-                Button("Connect / Refresh") { Task { await model.refresh() } }
-                    .disabled(model.busy)
-            }
+                Button(model.backendRunning ? "Restart preview" : "Start preview") { Task { await model.start() } }
+                Button("Refresh") { Task { await model.refresh() } }.disabled(!model.backendRunning)
+                Button("Stop") { model.stop() }.disabled(!model.backendRunning)
+                if model.busy { ProgressView().controlSize(.small) }
+            }.disabled(model.busy)
+            Text("Preview data: \(BackendConfiguration.previewDatabase.path)")
+                .font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
             if let message = model.message {
                 Text(message).foregroundStyle(.red).textSelection(.enabled)
             }
@@ -283,5 +351,12 @@ private struct ContentView: View {
 
 @main
 private struct GoofyNativeMac: App {
-    var body: some Scene { WindowGroup("Goofy Mendeleev Tasks") { ContentView() } }
+    @NSApplicationDelegateAdaptor(PreviewAppDelegate.self) private var delegate
+    var body: some Scene { Window("Goofy Mendeleev Tasks", id: "preview") { ContentView() } }
+}
+
+@MainActor
+private final class PreviewAppDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    func applicationWillTerminate(_ notification: Notification) { BackendHost.shared.stop() }
 }

@@ -1,4 +1,4 @@
-# Native Apple task and habit preview
+# Native Apple development preview
 
 `iOS/LimitBreakNative.xcodeproj` contains an iPhone SwiftUI application target
 (iOS 16+), using the adjacent `LimitBreakCore` Swift package. Open the project in
@@ -8,12 +8,13 @@ and run. A physical device requires selecting your development team in Signing
 
 The development bundle ID is **com.limitbreak.nativepreview**. It deliberately
 installs separately from the existing Tasks and Challenge identities. This is an
-offline task and habit slice, not a replacement release or feature-parity claim.
+offline development app, not a replacement release or feature-parity claim.
 
 ## Implemented
 
-- Create tasks with a title and difficulty 1–10, list pending/completed tasks,
-  and complete a task once. Native controls support Dynamic Type, system colors,
+- Create and edit tasks with a title and difficulty 1–10, list pending/completed
+  tasks, complete once, reopen (reversing the award), and delete open tasks.
+  Native controls support Dynamic Type, system colors,
   VoiceOver labels, and text status in addition to the completion icon.
 - Mobile `calcXpFromDifficulty` base task reward: `5 + clamp(difficulty, 1, 10) * 8`.
   The existing Tasks app's general tasks distribute rounded shares across four
@@ -32,6 +33,22 @@ Task dates are absolute Foundation `Date` instants, displayed in the device's lo
 and time zone. Tasks have no daily reset or recurrence.
 No existing bundle identifier, SQLite file, or existing application is changed.
 No app icons, store packaging, or release migration are supplied yet.
+
+## Workouts and Challenge
+
+The Workouts tab creates and edits exercise routines with sets and reps. Active
+sessions save progress after each set and resume after restart; completed sessions
+retain their original routine in a history. The separate `workouts-v1.json`
+does not import the original mobile data. Guided rest timers, workout XP, and
+the original exercise library have not been ported.
+
+The Challenge tab starts a 15-day UTC challenge with the four existing core
+quests, their rewards and the mobile avatar level thresholds. Each daily quest
+can be completed once and history survives restarts in `challenge-v1.json`.
+This is separate from task and habit XP; the original challenge's reading,
+skill trees, global/pillar progression, existing data import and reset are not
+implemented. Days and cutoff use UTC consistently, which may differ from the
+original's local calendar behavior around time zones and daylight saving.
 
 ## Verification on macOS
 

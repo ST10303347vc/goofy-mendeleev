@@ -6,8 +6,8 @@ Build one product in one repository, with platform-specific applications:
 
 | Device | Planned implementation | Status |
 | --- | --- | --- |
-| iPhone | Swift, SwiftUI, shared Swift domain package | Offline task and habit preview; simulator build passes, device testing pending |
-| Mac | Swift, SwiftUI and AppKit for Mac-specific integration | Task, habit and water preview using the existing backend; build passes, UI testing pending |
+| iPhone | Swift, SwiftUI, shared Swift domain package | Offline task, habit, workout and challenge preview; device testing pending |
+| Mac | Swift, SwiftUI and AppKit for Mac-specific integration | Task, habit and water preview with an isolated managed backend; UI testing pending |
 | Android | Kotlin, Jetpack Compose | Offline task and habit preview; device checks still required |
 | Windows | C# and a native desktop UI | WPF task, habit and water preview using the existing backend; build and backend smoke checks pass |
 
@@ -25,11 +25,9 @@ applications. Keep the existing apps runnable until their replacements pass the
 release gates below.
 
 The mobile previews use separate local stores, and do not read the original
-mobile SQLite databases or implement full pillar/global XP. The Windows preview
-uses a separate database with the established desktop backend. The Mac prototype
-connects to a desktop server started separately and can change that server's
-database; use a test database during evaluation. Neither desktop prototype
-implements the full desktop interface or a packaged release.
+mobile SQLite databases or implement full pillar/global XP. Both desktop previews
+run the established desktop backend with their own separate preview databases.
+Neither desktop prototype implements the full desktop interface or a packaged release.
 
 ## Scope inventory
 

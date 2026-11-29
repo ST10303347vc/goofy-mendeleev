@@ -23,5 +23,7 @@ jobs:
         run: swift test --package-path native/apple
       - name: Build native Mac task prototype
         run: swift build --package-path native/macos
+      - name: Test native Mac backend lifecycle
+        run: swift test --package-path native/macos
       - name: Build iPhone simulator prototype
         run: xcodebuild -project native/apple/iOS/LimitBreakNative.xcodeproj -scheme LimitBreakNative -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -configuration Debug CODE_SIGNING_ALLOWED=NO build
