@@ -134,7 +134,7 @@ final class BackendHost {
             while port == nil {
                 try Task.checkCancellation()
                 guard child.isRunning else {
-                    throw BackendLaunchError.invalid("Python stopped before startup. Install requirements.txt into the selected interpreter.\n\(diagnostic)")
+                    throw BackendLaunchError.invalid("Python stopped before startup (exit \(child.terminationStatus)). Install requirements.txt into the selected interpreter.\n\(diagnostic)")
                 }
                 guard Date() < deadline else { throw BackendLaunchError.invalid("Python startup timed out.\n\(diagnostic)") }
                 try await Task.sleep(nanoseconds: 100_000_000)

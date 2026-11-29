@@ -52,8 +52,8 @@ final class BackendHostTests: XCTestCase {
     @MainActor
     func testHandshakeAndManagedShutdown() async throws {
         let (configuration, root) = try fixture(script: """
-        [ "$*" = "-u -m backend.server --port 0 --managed" ] || exit 4
-        [ "$GOOFY_DB_PATH" = "$PWD/preview/tracker.db" ] || exit 5
+        printf '%s\\n' "$@" > observed-arguments
+        printf '%s' "$GOOFY_DB_PATH" > observed-database
         printf 'startup log\\nREA'
         printf 'DY 43210\\n'
         /bin/cat >/dev/null
@@ -65,6 +65,12 @@ final class BackendHostTests: XCTestCase {
         try await host.start(configuration, timeout: 3)
         XCTAssertTrue(host.running)
         XCTAssertEqual(host.port, 43210)
+        // Assert in Swift instead of comparing against the shell's inherited PWD:
+        // Darwin may give PWD a logical /var path while the URL uses /private/var.
+        XCTAssertEqual(try String(contentsOf: root.appendingPathComponent("observed-arguments")),
+                       "-u\n-m\nbackend.server\n--port\n0\n--managed\n")
+        XCTAssertEqual(try String(contentsOf: root.appendingPathComponent("observed-database")),
+                       configuration.database.path)
         host.stop()
         XCTAssertFalse(host.running)
         XCTAssertNil(host.port)
