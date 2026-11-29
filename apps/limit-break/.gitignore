@@ -1,0 +1,18 @@
+# Dependencies
+node_modules
+dist
+
+# Environment
+.env.local
+.env
+
+# Build
+*.tsbuildinfo
+
+# IDE
+.vscode
+.idea
+
+# OS
+.DS_Store
+Thumbs.db
