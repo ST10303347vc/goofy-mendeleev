@@ -14,3 +14,7 @@ tracker.db-*
 .build/
 node_modules/
 frontend/assets/
+
+# Machine-specific caches
+.expo/
+.pytest_cache/

@@ -1,5 +1,7 @@
 # Goofy Mendeleev
 
+This repository contains the desktop tracker and the Limit Break mobile/web workspace. See [the unified app guide](docs/UNIFIED-APPS.md) for locations, launch commands, platform details, and the data integration plan.
+
 Goofy Mendeleev is a personal tracker for tasks, workouts, habits, hydration, and progress through the year. The Mac app uses the original Quiet Tracker dashboard from `748462e`.
 
 Open **Goofy Mendeleev** from Spotlight or from your home Applications folder. Use the green window control to enter macOS full screen. The date opens Habits, the clock opens Archive, and tapping the water column advances its fill. The app works offline after setup.
