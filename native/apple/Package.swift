@@ -6,7 +6,10 @@ let package = Package(
     platforms: [.iOS(.v16), .macOS(.v13)],
     products: [.library(name: "LimitBreakCore", targets: ["LimitBreakCore"])],
     targets: [
-        .target(name: "LimitBreakCore"),
+        .target(
+            name: "LimitBreakCore",
+            resources: [.process("Resources")]
+        ),
         .testTarget(name: "LimitBreakCoreTests", dependencies: ["LimitBreakCore"]),
     ]
 )
