@@ -1,0 +1,51 @@
+.health-briefing {
+    --brief-accent: var(--health-accent, rgb(var(--indigo-rgb)));
+    --brief-rule: var(--journal-rule, var(--line));
+    container-type: inline-size;
+    padding: 17px 20px;
+    border: 1px solid var(--brief-rule);
+    border-radius: var(--journal-radius, 13px);
+    color: var(--text-main);
+    background: var(--journal-surface, var(--bg));
+}
+.health-briefing__header,
+.health-briefing__controls,
+.health-briefing__player { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
+.health-briefing__header h2 { font: 550 19px/1.2 'Inter', sans-serif; letter-spacing: -.045em; }
+.health-briefing__header p { margin-top: 3px; font: 10px/1.4 'JetBrains Mono', monospace; color: var(--text-muted); }
+.health-briefing__refresh,
+.health-briefing__generate,
+.health-briefing__upload { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: 550 12px/1.45 'Inter', sans-serif; }
+.health-briefing__refresh { padding: 6px 0 6px 6px; color: var(--text-muted); }
+.health-briefing__refresh:hover:enabled { color: var(--text-main); }
+.health-briefing__body { margin-top: 12px; }
+.health-briefing__controls { justify-content: flex-start; align-items: end; flex-wrap: wrap; gap: 8px; }
+.health-briefing__voice { display: grid; gap: 4px; min-width: min(100%, 165px); font-size: 12px; font-weight: 550; color: var(--text-muted); }
+.health-briefing__voice select { min-width: 0; height: 36px; padding-inline: 8px; border-radius: 6px; border: 1px solid var(--brief-rule); background: var(--journal-surface, var(--bg)); color: var(--text-main); font: 13px 'Inter', sans-serif; }
+.health-briefing__generate { height: 36px; border-radius: 6px; color: var(--on-indigo); background: var(--brief-accent); padding-inline: 12px; }
+.health-briefing__generate:hover:enabled { filter: brightness(.94); }
+.health-briefing__reference { margin-top: 12px; padding: 10px 12px; border-radius: 7px; border: 1px solid var(--brief-rule); background: var(--journal-muted, rgb(var(--ink-rgb) / .04)); }
+.health-briefing__reference p, .health-briefing__status, .health-briefing__notice, .health-briefing__error { color: var(--text-muted); font-size: 12px; line-height: 1.55; }
+.health-briefing__reference p + p { margin: 4px 0 6px; max-width: 72ch; }
+.health-briefing__reference strong { color: var(--text-main); font-weight: 550; }
+.health-briefing__upload { position: relative; cursor: pointer; border: 1px solid var(--brief-rule); border-radius: 5px; color: var(--brief-accent); background: var(--journal-surface, var(--bg)); min-height: 32px; padding-inline: 9px; }
+.health-briefing__upload input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.health-briefing__upload:focus-within { outline: 2px solid var(--brief-accent); outline-offset: 2px; }
+.health-briefing__upload:has(:disabled) { opacity: .55; }
+.health-briefing__notice, .health-briefing__error, .health-briefing__status:not(:empty) { margin-top: 8px; }
+.health-briefing__error { color: rgb(var(--danger-rgb)); }
+.health-briefing__player { flex-wrap: wrap; justify-content: flex-start; margin-top: 11px; }
+.health-briefing__player audio { width: min(100%, 420px); height: 38px; }
+.health-briefing__player a { font-size: 12px; color: var(--brief-accent); text-decoration: underline; text-underline-offset: 3px; }
+.health-briefing__decision { max-width: 72ch; margin-bottom: 12px; font: 14px/1.6 'Inter', sans-serif; overflow-wrap: anywhere; }
+.health-briefing__prescription { margin-top: 12px; border-top: 1px solid var(--brief-rule); padding-top: 9px; }
+.health-briefing__prescription summary { width: fit-content; cursor: pointer; font-size: 12px; font-weight: 550; }
+.health-briefing__prescription :is(ol, ul) { margin: 8px 0; padding-left: 1.3em; font-size: 13px; line-height: 1.6; }
+.health-briefing__prescription ol { list-style: decimal; }
+.health-briefing__prescription ul { list-style: disc; }
+.health-briefing__prescription h3 { font-size: 12px; font-weight: 600; }
+.health-briefing :is(button, select, a, summary):focus-visible { outline: 2px solid var(--brief-accent); outline-offset: 2px; }
+@container (max-width: 350px) {
+    .health-briefing__voice { width: 100%; }
+    .health-briefing__generate { width: 100%; }
+}

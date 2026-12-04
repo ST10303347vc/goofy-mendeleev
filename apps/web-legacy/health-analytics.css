@@ -1,0 +1,150 @@
+.health-trends {
+    --trend-ink: var(--health-accent, rgb(var(--indigo-rgb)));
+    --trend-rule: rgb(var(--ink-rgb) / 0.13);
+    container-type: inline-size;
+    color: var(--text-main);
+    border: 1px solid var(--trend-rule);
+    padding: clamp(16px, 2vw, 25px);
+}
+
+.health-trends__header,
+.health-trends__chart-head,
+.health-trends__coverage summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.health-trends__header h3 {
+    margin: 0;
+    font-size: clamp(17px, 2vw, 21px);
+    font-weight: 550;
+    letter-spacing: -0.045em;
+    line-height: 1.2;
+}
+
+.health-trends__header p,
+.health-trends__interval,
+.health-trends__axis {
+    font: 10px/1.5 'JetBrains Mono', monospace;
+    color: var(--text-muted);
+}
+
+.health-trends__header p { margin: 5px 0 0; }
+.health-trends__period { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--trend-rule); }
+.health-trends__period button {
+    color: var(--text-muted);
+    padding: 5px 9px;
+    white-space: nowrap;
+    font: 500 11px/1.4 'Inter', sans-serif;
+}
+.health-trends__period button[aria-pressed="true"] { background: var(--text-main); color: var(--bg); }
+.health-trends__period button[aria-pressed="false"]:hover { color: var(--text-main); background: rgb(var(--ink-rgb) / 0.06); }
+.health-trends :is(button, select, summary):focus-visible { outline: 2px solid var(--trend-ink); outline-offset: 2px; }
+
+.health-trends__content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr); gap: clamp(24px, 4vw, 50px); margin-top: 23px; }
+.health-trends__plot { min-width: 0; }
+.health-trends__metric { display: inline-flex; align-items: center; gap: 4px; position: relative; }
+.health-trends__metric select {
+    appearance: none;
+    background: transparent;
+    color: var(--text-main);
+    cursor: pointer;
+    padding: 4px 18px 4px 0;
+    font: 600 12px/1.4 'Inter', sans-serif;
+}
+.health-trends__metric select option { color: var(--text-main); background: var(--bg); }
+.health-trends__metric i { position: absolute; right: 0; pointer-events: none; font-size: 12px; }
+.health-trends__interval { white-space: nowrap; }
+.health-trends__chart {
+    position: relative;
+    display: flex;
+    align-items: end;
+    isolation: isolate;
+    list-style: none;
+    margin: 0;
+    padding: 22px 0 0;
+}
+.health-trends__chart::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 22px 0 22px;
+    border-block: 1px solid var(--trend-rule);
+    background: linear-gradient(to top, transparent calc(50% - 1px), var(--trend-rule) 50%, transparent 50%);
+}
+.health-trends__chart li { flex: 1; min-width: 0; text-align: center; }
+.health-trends__bar {
+    width: min(50%, 34px);
+    height: 55px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: stretch;
+}
+.health-trends__bar > * { flex: none; }
+.health-trends__bar > span {
+    align-self: center;
+    margin-bottom: 3px;
+    padding-inline: 3px;
+    color: var(--text-main);
+    background: var(--bg);
+    font: 500 10px/1.2 'JetBrains Mono', monospace;
+}
+.health-trends__bar-done,
+.health-trends__swatch-done { background: var(--trend-ink); }
+.health-trends__bar-skip,
+.health-trends__swatch-skip {
+    background: repeating-linear-gradient(135deg, transparent 0 2px, var(--text-muted) 2px 3px, transparent 3px 5px);
+}
+.health-trends__axis { display: block; padding-top: 6px; white-space: nowrap; }
+.health-trends__legend { display: flex; flex-wrap: wrap; gap: 5px 14px; margin-top: 12px; }
+.health-trends__legend span { display: inline-flex; gap: 6px; align-items: center; font: 11px/1.5 'Inter', sans-serif; color: var(--text-muted); }
+.health-trends__legend i { display: inline-block; width: 8px; height: 8px; }
+.health-trends__swatch-skip { border: 1px solid var(--text-muted); }
+
+.health-trends__details { min-width: 0; }
+.health-trends__totals { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.health-trends__totals > div { min-width: 0; }
+.health-trends__totals dt { font-size: 11px; font-weight: 550; color: var(--text-muted); }
+.health-trends__totals dd:not(.health-trends__hint) {
+    font: 500 clamp(20px, 2.5vw, 30px)/1.3 'Inter', sans-serif;
+    letter-spacing: -0.055em;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    margin: 4px 0;
+}
+.health-trends__totals small { color: var(--text-muted); font-size: 12px; letter-spacing: -0.01em; }
+.health-trends__hint,
+.health-trends__coverage p,
+.health-trends__loading { font-size: 11px; line-height: 1.5; color: var(--text-muted); margin: 0; }
+.health-trends__coverage { border-top: 1px solid var(--trend-rule); margin-top: 14px; }
+.health-trends__coverage summary { cursor: pointer; list-style: none; padding: 12px 0 2px; font: 550 12px/1.5 'Inter', sans-serif; }
+.health-trends__coverage summary::-webkit-details-marker { display: none; }
+.health-trends__coverage summary > span:last-child { color: var(--text-muted); font: 10px/1.4 'JetBrains Mono', monospace; white-space: nowrap; }
+.health-trends__coverage summary i { display: inline-block; margin-inline-start: 4px; }
+.health-trends__coverage[open] summary i { transform: rotate(180deg); }
+.health-trends__coverage p { padding-top: 8px; }
+.health-trends__coverage ul { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 7px 0 0; padding: 0; }
+.health-trends__coverage li { border: 1px solid var(--trend-rule); padding: 3px 6px; font-size: 11px; }
+.health-trends__coverage b { margin-left: 4px; font-variant-numeric: tabular-nums; color: var(--trend-ink); }
+.health-trends__loading { margin-top: 20px; }
+.health-trends__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+@container (max-width: 570px) {
+    .health-trends__content { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .health-trends__totals { border-top: 1px solid var(--trend-rule); padding-top: 16px; }
+}
+@media (forced-colors: active) {
+    .health-trends__bar-done, .health-trends__swatch-done { forced-color-adjust: none; background: Highlight; }
+    .health-trends__bar-skip, .health-trends__swatch-skip { forced-color-adjust: none; background: repeating-linear-gradient(135deg, Canvas 0 2px, CanvasText 2px 3px, Canvas 3px 5px); }
+    .health-trends__period button[aria-pressed="true"] { outline: 2px solid Highlight; }
+}

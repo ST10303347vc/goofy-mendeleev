@@ -1,0 +1,51 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: goofy
+      POSTGRES_PASSWORD: goofy_dev_password
+      POSTGRES_DB: goofy_prod
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U goofy -d goofy_prod"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    environment:
+      APP_MODE: cloud
+      PORT: 8080
+      HOST: 0.0.0.0
+      DATABASE_URL: postgres://goofy:goofy_dev_password@postgres:5432/goofy_prod
+      AUTH_SECRET: replace-this-with-a-strong-32-char-random-secret
+      ENCRYPTION_KEY: replace-this-with-a-strong-32-char-encrypt-key
+      CORS_ORIGINS: http://localhost:8080
+      WHATSAPP_ENABLED: "false"
+      WHATSAPP_API_VERSION: v22.0
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  worker:
+    build: .
+    command: ["node", "apps/api/dist/worker.js"]
+    environment:
+      APP_MODE: cloud
+      DATABASE_URL: postgres://goofy:goofy_dev_password@postgres:5432/goofy_prod
+      AUTH_SECRET: replace-this-with-a-strong-32-char-random-secret
+      ENCRYPTION_KEY: replace-this-with-a-strong-32-char-encrypt-key
+      WHATSAPP_ENABLED: "false"
+      WHATSAPP_API_VERSION: v22.0
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:

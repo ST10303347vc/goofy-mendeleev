@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Goofy Mendeleev</title>
+    <script>
+        if (new URLSearchParams(location.search).get('desktop') === 'windows') {
+            document.documentElement.dataset.desktop = 'windows';
+        }
+        let initialTheme = window.goofyNativeTheme;
+        if (!initialTheme) {
+            try { initialTheme = localStorage.getItem('goofy-theme'); } catch {}
+        }
+        document.documentElement.dataset.theme = initialTheme === 'light' ? 'warm' :
+            ['classic', 'warm', 'dark', 'cyberpunk'].includes(initialTheme) ? initialTheme : 'classic';
+    </script>
+    <link rel="stylesheet" href="assets/tailwind.css">
+    <link rel="stylesheet" href="assets/icons.css">
+    <script src="assets/vue.js" defer></script>
+    <script src="windows-display.js" defer></script>
+    <script src="body-map.js" defer></script>
+    <script src="health-analytics.js" defer></script>
+    <script src="health-essentials.js" defer></script>
+    <script src="health-bodyweight.js" defer></script>
+    <script src="health-quit.js" defer></script>
+    <script src="health-briefing.js" defer></script>
+    <script src="health-session-fields.js" defer></script>
+    <script src="set-voice-entry.js" defer></script>
+    <script src="guided-lift.js" defer></script>
+    <script src="athlete-journal.js" defer></script>
+    <script src="health-journal.js" defer></script>
+    <script src="race.js" defer></script>
+    <script src="archive-progress.js" defer></script>
+    <script src="task-planner.js" defer></script>
+    <script src="assistant.js" defer></script>
+    <script src="account-connections.js" defer></script>
+    <script src="data-settings.js" defer></script>
+    <script src="auth-gate.js" defer></script>
+    <script src="app.js" defer></script>
+
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="race.css">
+    <link rel="stylesheet" href="archive-progress.css">
+    <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="task-planner.css">
+    <link rel="stylesheet" href="assistant.css">
+    <link rel="stylesheet" href="auth-gate.css">
+    <link rel="stylesheet" href="data-settings.css">
+    <link rel="stylesheet" href="health-journal.css">
+    <link rel="stylesheet" href="body-map.css">
+    <link rel="stylesheet" href="health-analytics.css">
+    <link rel="stylesheet" href="health-essentials.css">
+    <link rel="stylesheet" href="health-bodyweight.css">
+    <link rel="stylesheet" href="health-quit.css">
+    <link rel="stylesheet" href="health-briefing.css">
+    <link rel="stylesheet" href="health-session-fields.css">
+    <link rel="stylesheet" href="set-voice-entry.css">
+    <link rel="stylesheet" href="guided-lift.css">
+    <link rel="stylesheet" href="athlete-journal.css">
+</head>
+<body class="h-screen overflow-hidden text-ink-soft antialiased p-4 sm:p-6 relative">
+
+    <!-- Background Scene Removed for Minimalist Theme -->
+
+    <div id="app" v-cloak class="w-full h-full max-w-[1600px] mx-auto flex flex-col gap-4 sm:gap-6 relative z-10">
+
+        <!-- TOP SECTION -->
+        <div v-if="!displayOpen && !displayStarting" :inert="!!modal" class="dashboard-top flex h-[45%] gap-4 sm:gap-6 w-full flex-shrink-0">
+
+            <!-- TOP LEFT: 30% Width -->
+            <div class="w-[30%] glass-panel p-5 flex flex-col h-full overflow-hidden justify-center">
+                <h2 class="label-jp mb-4 flex items-center justify-between">
+                    <span class="flex items-center gap-2">
+                        <i class="ph-light ph-circle-notch text-ink-faint animate-spin-slow"></i>
+                        Priority
+                    </span>
+                </h2>
+                <div class="grid grid-cols-2 gap-3 xl:gap-4 flex-1 items-center">
+
+                    <!-- Dynamic Task Cards -->
+                    <div v-for="task in inProgressTasks" :key="task.id" tabindex="0" role="button" @keydown.enter.prevent="toggleTask(task, $event)" @keydown.space.prevent="toggleTask(task, $event)" @click="toggleTask(task, $event)" class="ink-card p-3 xl:p-4 flex flex-col justify-between h-full cursor-pointer group">
+                        <h3 class="text-xs xl:text-sm font-medium text-ink tracking-tight line-clamp-2 leading-snug mb-2 group-hover:text-indigo transition-colors duration-500">{{ task.title }}</h3>
+                        <div>
+                            <div class="flex justify-between text-[9px] font-mono text-ink-faint mb-1.5 uppercase">
+                                <span>Progress</span>
+                                <span class="text-ink-soft">{{ Math.round(task.progress) }}%</span>
+                            </div>
+                            <div class="stroke-track h-[3px]">
+                                <div class="stroke-fill bg-indigo" :style="{ width: task.progress + '%' }"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Empty Slots -->
+                    <div v-for="i in 4 - inProgressTasks.length" :key="'empty-'+i" tabindex="0" role="button" @keydown.enter.prevent="openModal('task', $event)" @keydown.space.prevent="openModal('task', $event)" class="ink-slot p-3 xl:p-4 flex flex-col justify-center items-center h-full opacity-70 hover:opacity-100 cursor-pointer" @click="openModal('task', $event)">
+                        <i class="ph-thin ph-plus text-ink-faint text-lg mb-1.5"></i>
+                        <span class="text-[9px] font-mono text-ink-faint uppercase tracking-[0.2em] text-center">Empty<br>Slot</span>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- TOP RIGHT: 70% Width -->
+            <div class="glass-panel day-panel">
+                <div :key="todayDateStr" class="panel-day-fill" role="progressbar" aria-label="Local day elapsed"
+                     :aria-valuenow="Math.round(dayTimeProgress)" :style="{width: dayTimeProgress + '%'}"></div>
+                <div class="day-heading">
+                    <button type="button" @click="openModal('habits', $event)" class="seal" aria-label="Open habits">{{ currentDate.toUpperCase() }}</button>
+                    <button ref="dashboardClock" type="button" @click="openModal('archive', $event)" @contextmenu="enterWindowsDisplay" class="day-clock" aria-label="Open clock panel" aria-haspopup="dialog">{{ currentTime }}</button>
+                </div>
+                <progress-bars :metrics="progressMetrics"></progress-bars>
+            </div>
+
+        </div>
+
+        <!-- BOTTOM SECTION -->
+        <div v-if="!displayOpen && !displayStarting" :inert="!!modal" class="dashboard-bottom flex-1 w-full relative min-h-0">
+
+            <!-- BOTTOM LEFT: Tasks (Full Width Container) -->
+            <div class="general-panel glass-panel p-5 sm:p-6 flex flex-col h-full w-full overflow-hidden">
+                <h2 class="label-jp text-ink mb-4 flex-shrink-0">Missions</h2>
+                <div class="general-list w-full flex-1 overflow-y-auto">
+                    <transition-group name="list" tag="div" class="flex flex-wrap gap-2.5 content-start">
+                        <div v-for="task in todaysDutiesTasks" :key="task.id"
+                             class="relative group ink-card p-3 flex items-center justify-between cursor-pointer w-[calc(50%-0.35rem)] xl:w-[calc(33.333%-0.5rem)] min-w-[120px] overflow-hidden"
+                             :class="[
+                                task.completed ? 'opacity-45 border-transparent' :
+                                (task.progress > 0 ? 'border-indigo/30' : '')
+                             ]"
+                             tabindex="0" role="button" @keydown.enter.prevent="toggleTask(task, $event)" @keydown.space.prevent="toggleTask(task, $event)" @click="toggleTask(task, $event)">
+
+                            <!-- Background Progress Fill -->
+                            <div class="absolute inset-y-0 left-0 bg-indigo/10 transition-all duration-500 z-0" :style="{ width: task.progress + '%' }"></div>
+
+                            <!-- Task Name & Status indicator -->
+                            <div class="relative flex items-center gap-2.5 overflow-hidden z-10 w-full">
+                                <div class="w-[6px] h-[6px] flex-shrink-0 transition-colors duration-500"
+                                     :class="task.completed ? 'bg-ink/15' : (task.progress > 0 ? 'bg-indigo animate-pulse' : 'bg-ink/25')"></div>
+                                <span class="text-xs font-medium truncate transition-colors duration-500"
+                                      :class="task.completed ? 'text-ink-faint line-through decoration-ink/20' : 'text-ink'">{{ task.title }}</span>
+                            </div>
+
+                        </div>
+                    </transition-group>
+                </div>
+            </div>
+
+            <section class="training-panel glass-panel" aria-labelledby="plan-heading">
+                <button type="button" class="training-open" ref="trainingCard" @click="openHealth($event)"
+                        aria-label="Open Health journal" aria-haspopup="dialog"></button>
+                <header>
+                    <h2 id="plan-heading" class="label-jp">Today's plan</h2>
+                    <span>{{ todaysPlanOverallProgress }}%</span>
+                </header>
+                <div class="stroke-track h-[3px]" aria-hidden="true">
+                    <div class="stroke-fill bg-indigo" :style="{width: todaysPlanOverallProgress + '%'}"></div>
+                </div>
+                <div class="training-focus">
+                    <div aria-live="polite">
+                        <template v-if="dashboardWorkout">
+                            <p v-if="previewNextTraining || dashboardWorkout.optional" class="training-caption">
+                                {{ previewNextTraining ? 'Up next' : 'Optional' }}
+                            </p>
+                            <h3>{{ dashboardWorkout.title }}</h3>
+                        </template>
+                        <p v-else-if="training.day">{{ allTodaysWorkouts.length ? 'Today’s plan is clear.' : 'Nothing scheduled today.' }}</p>
+                    </div>
+                    <div v-if="dashboardWorkout" class="training-actions">
+                        <button v-if="!previewNextTraining" type="button" class="training-complete"
+                                @click="changeDashboardWorkout(dashboardWorkout, 'complete', $event)"
+                                :disabled="trainingPending !== null" :aria-label="'Complete ' + dashboardWorkout.title">Complete</button>
+                        <button v-if="pendingTraining.length > 1" type="button" class="training-next"
+                                @click="previewNextTraining = !previewNextTraining">{{ previewNextTraining ? 'Back to current' : 'See next' }}</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- FAR RIGHT: Water Column -->
+            <button type="button" data-water-control class="water-panel relative bg-transparent border border-ink/15 overflow-hidden cursor-pointer transition-colors duration-500" :class="waterAtBest ? 'border-goldc/30 bg-goldc/5' : ''" @click="drinkWater" :aria-disabled="waterAtBest" :title="isWindows ? null : waterSummary" :aria-label="waterAtBest ? waterSummary : `Log ${water?.step_ml ?? 150} mL of water. ${waterSummary}`">
+                <span class="absolute inset-x-0 top-2 flex flex-col text-center font-mono leading-tight text-ink-soft">
+                    <span class="text-[8px] font-bold">{{ water?.tier ?? 'Water' }}</span>
+                    <span class="text-[9px] whitespace-nowrap">{{ waterAmount }}</span>
+                </span>
+                <span class="absolute inset-x-0 top-[43px] bottom-[29px] flex justify-center" aria-hidden="true">
+                    <span class="h-full overflow-hidden flex flex-col justify-end transition-all duration-700 ease-out rounded-full" :class="waterTrackClass">
+                        <span class="w-full transition-all duration-700 ease-out rounded-full" :class="waterFillClass" :style="{ height: waterProgress + '%' }"></span>
+                    </span>
+                </span>
+                <span class="absolute inset-x-0 bottom-2 text-center text-[9px] font-mono text-ink-soft" aria-hidden="true">{{ waterProgress }}%</span>
+            </button>
+        </div>
+        <health-journal v-if="modal === 'health' || assistantParent?.name === 'health'" v-show="modal === 'health'" :training="training" :water="water"
+            :log-water="drinkWater" :water-busy="waterTapQueue !== null"
+            :habits="habits" :add-goal="addHealthGoal" :log-lapse="logLapse" :save-weight="saveWeight"
+            :configure-athlete="configureAthletePlan" :save-recovery="saveRecovery"
+            :plan="allTodaysWorkouts.filter(isTrainingActivity)" :initial-slot="healthSlot" :initial-action="healthAction"
+            :save="saveWorkout" :busy="trainingPending !== null" @close="closeModal"
+            @draft-changed="refreshDashboard" @locked="isWindows && showDisplay()" @assistant="openAssistant($event)"></health-journal>
+        <goofy-assistant v-if="modal === 'assistant'" :context="assistantContext" :exercises="training.exercises"
+            @close="closeModal" @changed="refreshDashboard" @locked="isWindows && showDisplay()"></goofy-assistant>
+        <cloud-auth-gate v-if="authRequired" @authenticated="onAuthenticated"></cloud-auth-gate>
+        <!-- Archive Full Screen Page -->
+        <transition name="modal">
+            <div v-if="modal === 'archive'" role="dialog" aria-modal="true" aria-labelledby="archive-title" class="fixed inset-0 z-50 bg-paper flex flex-col overflow-hidden">
+                <div class="clock-panel-header flex-shrink-0 p-8 sm:p-12 border-b border-ink/10 flex items-center justify-between">
+                    <div>
+                        <h3 id="archive-title" class="text-3xl font-light text-ink tracking-tight mb-2 font-jp">Archive</h3>
+                    </div>
+                    <div class="clock-panel-actions">
+                        <button ref="archiveSettings" type="button" class="race-secondary" @click="openModal('settings', $event)">Settings</button>
+                        <button ref="archiveRace" type="button" class="race-secondary" @click="openModal('year', $event)">Race history</button>
+                        <button ref="closeButton" type="button" @click="closeModal" aria-label="Close Archive" class="dialog-close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+                    </div>
+                </div>
+                
+                <div class="flex-1 overflow-y-auto p-8 sm:p-12 max-w-5xl mx-auto w-full space-y-12">
+                    <archive-progress :api="apiCall" :tasks="tasks" :day="todayDateStr"></archive-progress>
+                    <div>
+                        <h4 class="text-sm font-medium text-ink mb-4 border-b border-ink/10 pb-2">Completed missions</h4>
+                        <div v-if="archivedTasks.length === 0" class="text-ink-faint text-sm text-center py-8">
+                            No completed tasks yet.
+                        </div>
+                        <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                            <div v-for="task in archivedTasks" :key="task.id" class="ink-card p-3 flex items-center justify-between group">
+                                <span class="text-xs font-medium text-ink-soft line-through transition-colors group-hover:text-ink truncate mr-2">{{ task.title }}</span>
+                                <button @click="task.completed = false; task.progress = 0; updateTaskProgress(task, true)" class="flex-shrink-0 px-2 py-1.5 border border-ink/20 text-ink text-[9px] font-bold tracking-[0.1em] hover:bg-ink/5 transition-colors">
+                                    RESTORE
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div v-if="archivedShoppingItems.length > 0">
+                        <h4 class="text-sm font-medium text-ink mb-4 border-b border-ink/10 pb-2">Obtained Items</h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                            <div v-for="item in archivedShoppingItems" :key="item.id" class="ink-card p-3 flex items-center justify-between group bg-success/5 border-success/20">
+                                <span class="text-xs font-medium text-ink-soft line-through transition-colors group-hover:text-ink truncate mr-2">{{ item.name }}</span>
+                                <button @click="restoreShoppingItem(item.id)" class="flex-shrink-0 px-2 py-1.5 border border-success/20 text-success text-[9px] font-bold tracking-[0.1em] hover:bg-success/10 transition-colors">
+                                    RESTORE
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </transition>
+
+
+        <!-- FAB & Modals Overlay -->
+        <transition name="modal">
+            <div v-if="(modal && !['archive', 'health', 'assistant'].includes(modal)) || assistantParent?.name === 'planner'" v-show="modal !== 'assistant'" class="fixed inset-0 z-50 bg-paper/90 backdrop-blur-sm flex items-center justify-center p-4" @click.self="closeModal">
+
+                <!-- Expanded Task Detail Modal -->
+                <section v-if="modal === 'planner' || assistantParent?.name === 'planner'" role="dialog" aria-modal="true" aria-labelledby="planner-title" class="glass-panel race-dialog planner-dialog">
+                    <button ref="closeButton" type="button" class="dialog-close dialog-close-corner" aria-label="Close missions" @click="closeModal">×</button>
+                    <h2 id="planner-title">Missions</h2>
+                    <task-planner ref="planner" :tasks="regularTasks" :api="apiCall" @changed="refreshTasksAndStats" @detail="toggleTask($event)"
+                        @assistant="openAssistant($event.event, $event.context)"></task-planner>
+                </section>
+                <section v-if="modal === 'settings'" role="dialog" aria-modal="true" aria-labelledby="settings-title" class="glass-panel race-dialog">
+                    <button ref="closeButton" type="button" class="dialog-close dialog-close-corner" aria-label="Close settings" @click="closeModal">×</button>
+                    <h2 id="settings-title">Settings</h2>
+                    <fieldset class="theme-options"><legend>Appearance</legend>
+                        <label v-for="choice in trackerThemes" :key="choice.id" class="theme-option">
+                            <input type="radio" name="appearance" :value="choice.id" :checked="browserTheme === choice.id" @change="setBrowserTheme(choice.id)">
+                            <span class="preview-frame" :data-theme="choice.id" aria-hidden="true">
+                                <span class="preview-day"></span><span class="preview-clock">12:00</span>
+                                <span class="preview-rail"><i class="preview-time"></i><i class="preview-you"></i></span>
+                            </span>
+                            <span>{{ choice.name }}</span>
+                        </label>
+                    </fieldset>
+                    <div v-if="isWindows" class="settings-section"><h3>Display</h3>
+                        <button class="race-secondary" type="button" @click="enterWindowsDisplay($event)">Open clock display</button>
+                        <button class="race-secondary" type="button" :disabled="helloBusy" @click="configureHello">Configure Windows Hello</button>
+                    </div>
+                    <data-settings :auth-mode="authMode" @changed="refreshDashboard" @signed-out="onSignedOut"></data-settings>
+                </section>
+                <section v-if="modal === 'race-setup'" role="dialog" aria-modal="true" aria-labelledby="race-start-title" class="glass-panel race-dialog compact">
+                    <button ref="closeButton" type="button" class="dialog-close dialog-close-corner" aria-label="Close race setup" @click="closeModal">×</button>
+                    <h2 id="race-start-title">Start your weekly race</h2>
+                    <p>Time starts here. Your finish line is the end of Sunday. Choose a distance you can reach with your planned tasks and habit check-ins.</p>
+                    <form @submit.prevent="startRace" class="race-form">
+                        <div v-if="race?.example_week_available">
+                            <button class="race-secondary" type="button" @click="useExampleWeek" :disabled="raceBusy">Use example week</button>
+                            <p>Add a few editable tasks to try your first race.</p>
+                        </div>
+                        <p v-if="addedExample" role="status">Example tasks added. Your suggested target is ready.</p>
+                        <label for="race-target">Finish line in points</label>
+                        <input id="race-target" type="number" min="1" max="1000" step="1" v-model.number="raceTarget" required>
+                        <p v-if="race?.planned_distance">Your selected tasks and Build habits can earn about {{race.planned_distance}} points by Sunday.</p>
+                        <label><input type="checkbox" v-model="raceHealth"> Include training and water milestones</label>
+                        <p v-if="raceError" role="alert">{{ raceError }}</p>
+                        <div><button type="submit" class="race-primary" :disabled="raceBusy">Start weekly race</button>
+                        <button type="button" class="race-secondary" @click="openPlanner">Open missions</button></div>
+                    </form>
+                </section>
+                <section v-if="modal === 'year'" role="dialog" aria-modal="true" aria-labelledby="race-year-title" class="glass-panel race-dialog">
+                    <button ref="closeButton" type="button" class="dialog-close dialog-close-corner" aria-label="Close year history" @click="closeModal">×</button>
+                    <h2 id="race-year-title">Year in races</h2>
+                    <div v-if="race" class="race-surface">
+                        <template v-if="race.status === 'unstarted'">
+                            <div class="race-intro"><div><h2>Race the clock</h2><p>Choose a target for the rest of this week.</p></div>
+                                <button type="button" class="race-primary" @click="openRaceSetup">Start a race</button>
+                            </div>
+                        </template>
+                        <template v-else>
+                            <button type="button" class="race-inspect" aria-haspopup="dialog" title="Open weekly review and contributions" @click="openWeeklyReview">
+                                <race-track :earned="race.earned" :target="race.target" :pace="livePace"></race-track>
+                            </button>
+                            <div class="race-next">
+                                <template v-if="race.status === 'paused'"><span>Paused for this week</span></template>
+                                <template v-else-if="undoRaceTask"><span role="status">{{raceReminder}}</span><button type="button" :disabled="raceBusy" @click="changeNextAction(true)">Undo</button><button type="button" aria-label="Show next action" @click="undoRaceTask = null">Next ›</button></template>
+                                <template v-else-if="race.next_action"><span>{{ race.next_action.title }} <b>+{{ race.next_action.race_points }}</b></span><button type="button" :disabled="raceBusy" @click="changeNextAction(false)">Complete</button></template>
+                            </div>
+                        </template>
+                    </div>
+                    <div v-if="race?.status === 'active'" class="settings-section"><h3>Weekly race</h3>
+                        <p>Pausing closes this week’s race and keeps the distance you earned.</p>
+                        <button v-if="!confirmPause" type="button" class="race-secondary" @click="confirmPause = true">Pause this week</button>
+                        <template v-else><button type="button" :disabled="raceBusy" class="race-primary" @click="pauseRace">Confirm pause</button>
+                            <button type="button" class="race-secondary" @click="confirmPause = false">Keep racing</button></template>
+                    </div>
+                    <label class="year-selector">Year <select v-model.number="raceYear"><option v-for="year in raceYears" :key="year" :value="year">{{year}}</option></select></label>
+                    <p>{{yearDistance}} points earned across {{ raceWeeks.length }} {{raceWeeks.length === 1 ? 'race' : 'races'}} · {{yearTarget}} points committed</p>
+                    <div class="year-grid">
+                        <button v-for="week in yearGrid" :key="week.week_start" type="button"
+                            :data-state="week.status" :disabled="week.status === 'unstarted'"
+                            :title="formatWeekDate(week.week_start) + ' · ' + week.status"
+                            :aria-label="'Week of ' + formatWeekDate(week.week_start) + ', ' + week.status"
+                            @click="openRaceWeek($event, week.week_start)">{{ ({active:'●', finished:'✓', paused:'Ⅱ'})[week.status] }}</button>
+                    </div>
+                    <p class="year-key">● Active &nbsp; ✓ Finished &nbsp; Ⅱ Paused &nbsp; □ Unstarted</p>
+                    <div class="year-actions"><button type="button" class="race-secondary" @click="openWeeklyReview">Weekly review</button>
+                        <button type="button" class="race-secondary" @click="openReview">Daily reflection</button></div>
+                </section>
+                <transition name="modal-content">
+                    <div v-if="modal === 'detail' && selectedTask" role="dialog" aria-modal="true" aria-label="Task details" class="glass-panel p-6 sm:p-8 w-full max-w-2xl relative max-h-[85vh] flex flex-col shadow-2xl bg-paper">
+                        <button ref="closeButton" type="button" @click="closeModal" aria-label="Close task details" class="dialog-close dialog-close-corner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+
+                        <div class="flex-shrink-0 mb-6 pr-8">
+                            <h3 class="text-lg font-medium text-ink tracking-tight flex items-center gap-2.5 mb-2">
+                                <span class="font-jp">{{ selectedTask.title }}</span>
+                            </h3>
+                            <p v-if="selectedTask.description" class="text-ink-faint text-xs leading-relaxed">{{ selectedTask.description }}</p>
+
+                            <div class="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                <div class="flex-1 w-full">
+                                    <div class="flex justify-between text-[9px] label-jp mb-1.5">
+                                        <span class="text-ink-faint">Progress</span>
+                                        <span class="text-ink-soft font-mono tracking-normal">{{ Math.round(selectedTask.progress) }}%</span>
+                                    </div>
+                                    <div class="stroke-track h-[3px]">
+                                        <div class="stroke-fill bg-indigo" :style="{ width: selectedTask.progress + '%' }"></div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2 flex-shrink-0">
+                                    <button v-if="!selectedTask.completed" @click="selectedTask.completed = true; updateTaskProgress(selectedTask, true)" class="px-3 py-1.5 bg-ink text-paper text-[10px] font-bold tracking-[0.1em] hover:bg-ink-soft transition-colors shadow-sm">
+                                        COMPLETE
+                                    </button>
+                                    <button v-if="selectedTask.completed" @click="selectedTask.completed = false; updateTaskProgress(selectedTask, true)" class="px-3 py-1.5 border border-ink/20 text-ink text-[10px] font-bold tracking-[0.1em] hover:bg-ink/5 transition-colors">
+                                        RESET
+                                    </button>
+                                    
+                                    <button v-if="selectedTask.is_priority" @click="togglePriority(selectedTask)" class="px-3 py-1.5 border border-indigo/30 text-indigo text-[10px] font-bold tracking-[0.1em] hover:bg-indigo/5 transition-colors">
+                                        MOVE TO GENERAL
+                                    </button>
+                                    <button v-else-if="inProgressTasks.length < 4" @click="togglePriority(selectedTask)" class="px-3 py-1.5 border border-ink/20 text-ink text-[10px] font-bold tracking-[0.1em] hover:bg-ink/5 transition-colors">
+                                        MOVE TO PRIORITY
+                                    </button>
+
+                                    <button @click="deleteTask(selectedTask.id); closeModal()" class="px-3 py-1.5 border border-danger/30 text-danger text-[10px] font-bold tracking-[0.1em] hover:bg-danger/10 transition-colors">
+                                        RELEASE
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex-1 overflow-y-auto pr-2 min-h-0 space-y-2">
+                            <h4 class="text-[9px] label-jp text-ink-faint sticky top-0 bg-paper pb-2 z-10">Details ({{ selectedTask.sub_tasks.filter(s => s.completed).length }}/{{ selectedTask.sub_tasks.length }})</h4>
+
+                            <ul class="space-y-2 mt-2">
+                                <li v-for="sub in selectedTask.sub_tasks" :key="sub.id" class="flex items-center group/sub bg-transparent p-2.5 border border-ink/8 hover:border-ink/30 transition-colors duration-200">
+                                    <input type="checkbox" v-model="sub.completed" @change="updateSubTask(selectedTask, sub)" class="mr-3 cyber-checkbox cursor-pointer flex-shrink-0">
+                                    <span class="transition-colors duration-200 flex-1 text-xs font-medium" :class="sub.completed ? 'line-through text-ink-faint' : 'text-ink'">{{ sub.title }}</span>
+                                    <button @click="deleteSubTask(selectedTask, sub.id)" class="ml-2 text-ink-faint hover:text-danger opacity-0 group-hover/sub:opacity-100 transition-colors p-1.5 flex-shrink-0"><i class="ph-light ph-x"></i></button>
+                                </li>
+                            </ul>
+
+                            <p v-if="selectedTask.sub_tasks.length === 0" class="text-ink-faint italic text-xs py-4 text-center">Nothing here yet. Add the first step below.</p>
+                        </div>
+
+                        <div class="flex-shrink-0 pt-4 mt-2 border-t border-ink/8">
+                            <form @submit.prevent="addSubTask(selectedTask)" class="flex gap-2">
+                                <input v-model="newSubTaskName[selectedTask.id]" type="text" placeholder="Add a step…" class="border border-ink/20 px-3 py-2.5 focus:outline-none focus:border-ink flex-1 text-xs bg-transparent text-ink transition-colors duration-200 placeholder:text-ink-faint">
+                                <button type="submit" class="bg-ink text-paper font-medium px-4 py-2.5 hover:bg-ink-soft active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-1.5 text-xs">
+                                    Add
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </transition>
+
+                <!-- Add Task Modal -->
+                <transition name="modal-content">
+                    <div v-if="modal === 'task'" role="dialog" aria-modal="true" aria-label="New priority task" class="glass-panel p-6 sm:p-8 w-full max-w-md relative bg-paper shadow-2xl">
+                        <button ref="closeButton" type="button" @click="closeModal" aria-label="Close new task" class="dialog-close dialog-close-corner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+                        <h3 class="label-jp mb-5 flex items-center gap-2.5">
+                            <span class="text-ink">New priority task</span>
+                        </h3>
+                        <form @submit.prevent="addTask" class="flex flex-col space-y-4">
+                            <input v-model="newTask.title" type="text" placeholder="What needs doing?" class="bg-transparent border border-ink/20 p-3 focus:outline-none focus:border-ink text-ink text-sm transition-colors duration-200 placeholder:text-ink-faint" required>
+                            <textarea v-model="newTask.description" placeholder="Notes (optional)" class="bg-transparent border border-ink/20 p-3 focus:outline-none focus:border-ink text-ink text-xs placeholder:text-ink-faint resize-none h-20 transition-colors duration-200"></textarea>
+
+                            <select v-model="newTask.repeat_interval" class="bg-transparent border border-ink/20 p-3 focus:outline-none focus:border-ink text-ink text-sm transition-colors duration-200 appearance-none">
+                                <option value="">One time</option>
+                                <option value="daily">Repeat daily</option>
+                                <option value="weekly">Repeat weekly</option>
+                            </select>
+
+                            <button type="submit" class="bg-ink text-paper font-medium px-4 py-3 hover:bg-ink-soft active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-2 mt-2 text-sm">
+                                Add priority task
+                            </button>
+                        </form>
+                    </div>
+                </transition>
+
+                <transition name="modal-content">
+                    <section v-if="modal === 'review'" role="dialog" aria-modal="true" aria-labelledby="reflection-title" class="glass-panel w-full max-w-lg bg-paper shadow-2xl p-6 relative">
+                        <button ref="closeButton" type="button" @click="closeModal" aria-label="Close reflection" class="dialog-close dialog-close-corner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+                        <h3 id="reflection-title" class="text-ink font-medium mb-1">Daily reflection</h3>
+                        <p class="text-xs text-ink-soft mb-5">{{ currentDate }} · {{ regularTasks.filter(task => !task.completed).length }} open tasks · {{ waterAmount }} water logged</p>
+                        <form @submit.prevent="saveReflection" class="flex flex-col gap-3">
+                            <label for="reflection-note" class="text-xs text-ink-soft">What went well? What will you change tomorrow?</label>
+                            <textarea id="reflection-note" v-model="reflection" @input="reflectionSaved = false" :disabled="!reflectionLoaded" maxlength="2000" rows="5" class="border border-ink/20 p-3 text-sm"></textarea>
+                            <div class="flex items-center gap-3">
+                                <button type="submit" :disabled="!reflectionLoaded" class="bg-ink text-paper px-4 py-2 text-xs">Save reflection</button>
+                                <span v-if="reflectionSaved" role="status" class="text-xs text-ink-soft">Saved</span>
+                            </div>
+                        </form>
+                    </section>
+                </transition>
+
+                <transition name="modal-content">
+                    <section v-if="modal === 'weekly-review'" role="dialog" aria-modal="true" aria-labelledby="weekly-review-title" class="glass-panel w-full max-w-lg max-h-[85vh] overflow-y-auto bg-paper shadow-2xl p-6 relative">
+                        <button ref="closeButton" type="button" @click="closeModal" aria-label="Close weekly review" class="dialog-close dialog-close-corner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+                        <h3 id="weekly-review-title" class="text-ink font-medium mb-4">Weekly review</h3>
+                        <p v-if="weeklyReview.error" role="alert" class="mb-3 text-sm text-ink">{{ weeklyReview.error }}</p>
+                        <template v-if="weeklyReview.record">
+                            <div class="flex items-center justify-between gap-2 mb-4">
+                                <button type="button" @click="loadWeeklyReview(weeklyReview.record.previous_week)" :disabled="weeklyReview.pending || !weeklyReview.record.previous_week" aria-label="Previous week" class="border border-ink/20 px-3 py-2 text-ink disabled:opacity-40">‹</button>
+                                <p aria-live="polite" class="text-xs sm:text-sm text-ink text-center">
+                                    <time :datetime="weeklyReview.record.week_start">{{ formatWeekDate(weeklyReview.record.week_start) }}</time>
+                                    – <time :datetime="weeklyReview.record.week_end">{{ formatWeekDate(weeklyReview.record.week_end) }}</time>
+                                </p>
+                                <button type="button" @click="loadWeeklyReview(weeklyReview.record.next_week)" :disabled="weeklyReview.pending || !weeklyReview.record.next_week" aria-label="Next week" class="border border-ink/20 px-3 py-2 text-ink disabled:opacity-40">›</button>
+                            </div>
+                            <race-breakdown v-if="weeklyReview.record.race?.target" :race="weeklyReview.record.race"></race-breakdown>
+                            <dl class="grid grid-cols-2 gap-2 mb-5 text-center">
+                                <div class="border border-ink/10 p-2"><dt class="text-xs text-ink-soft">Tasks completed</dt><dd class="mt-1 font-mono text-lg text-ink">{{ weeklyReview.record.completed_tasks }}</dd></div>
+                                <div class="border border-ink/10 p-2">
+                                    <dt class="text-xs text-ink-soft">Training sessions</dt>
+                                    <dd class="mt-1 font-mono text-lg text-ink">{{ weeklyReview.record.training_sessions }}</dd>
+                                </div>
+                                <div class="border border-ink/10 p-2">
+                                    <dt class="text-xs text-ink-soft">Build habit check-ins</dt>
+                                    <dd class="mt-1 font-mono text-lg text-ink">{{ weeklyReview.record.habit_check_ins }}</dd>
+                                </div>
+                                <div class="border border-ink/10 p-2">
+                                    <dt class="text-xs text-ink-soft">Days with water logged</dt>
+                                    <dd class="mt-1 font-mono text-lg text-ink">{{ weeklyReview.record.water_days }}</dd>
+                                </div>
+                            </dl>
+                            <form v-if="weeklyReview.record.week_start === race?.week_start && unfinishedRaceTasks.length" @submit.prevent="carryForward" class="carry-forward">
+                                <label for="carry-task">Carry an unfinished action into next week</label>
+                                <select id="carry-task" v-model="carryTask" required><option disabled value="">Choose a task</option>
+                                    <option v-for="task in unfinishedRaceTasks" :key="task.id" :value="task.id">{{task.title}}</option>
+                                </select><button type="submit" class="race-secondary" :disabled="!carryTask || carryBusy">Move to Monday</button>
+                            </form>
+                            <p v-if="carryFeedback" role="status" class="text-xs mb-3">{{carryFeedback}}</p>
+                            <form @submit.prevent="saveWeeklyReview" class="flex flex-col gap-3">
+                                <label for="weekly-review-note" class="text-xs text-ink-soft">What worked this week? What will you carry into next week?</label>
+                                <textarea id="weekly-review-note" v-model="weeklyReview.note" @input="weeklyReview.saved = false" :disabled="weeklyReview.pending" maxlength="2000" rows="4" class="border border-ink/20 p-3 text-sm"></textarea>
+                                <div class="flex items-center gap-3">
+                                    <button type="submit" :disabled="weeklyReview.pending || weeklyReview.note.trim() === weeklyReview.record.note" class="bg-ink text-paper px-4 py-2 text-xs disabled:opacity-40">Save weekly review</button>
+                                    <span v-if="weeklyReview.saved" role="status" class="text-xs text-ink-soft">Saved</span>
+                                </div>
+                            </form>
+                        </template>
+                        <p v-else-if="weeklyReview.pending" role="status" class="text-sm text-ink-soft">Loading weekly review…</p>
+                        <button v-else type="button" @click="loadWeeklyReview()" class="border border-ink/20 px-3 py-2 text-sm text-ink">Try again</button>
+                    </section>
+                </transition>
+
+                <!-- Habits Modal -->
+                <transition name="modal-content">
+                    <div v-if="modal === 'habits'" role="dialog" aria-modal="true" aria-label="Habits and shopping" class="glass-panel p-6 sm:p-8 w-full max-w-2xl relative bg-paper shadow-2xl flex flex-col max-h-[85vh]">
+                        <button ref="closeButton" type="button" @click="closeModal" aria-label="Close habits" class="dialog-close dialog-close-corner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+                        <div class="flex gap-4 mb-5 border-b border-ink/10 relative z-10">
+                            <button @click="habitsTab = 'habits'" :class="{'text-ink border-b-2 border-ink': habitsTab === 'habits', 'text-ink-faint': habitsTab !== 'habits'}" class="pb-2 text-sm font-medium transition-colors">Habits</button>
+                            <button @click="habitsTab = 'shopping'" :class="{'text-ink border-b-2 border-ink': habitsTab === 'shopping', 'text-ink-faint': habitsTab !== 'shopping'}" class="pb-2 text-sm font-medium transition-colors">Shopping</button>
+                        </div>
+                        
+                        <!-- Habits Tab -->
+                        <template v-if="habitsTab === 'habits'">
+                            <div class="flex-1 overflow-y-auto pr-2 space-y-4 mb-4">
+                                <div v-if="habits.length === 0" class="text-xs text-ink-faint italic py-2 text-center">No habits added yet.</div>
+                                <div v-for="habit in habits" :key="habit.id" class="ink-card p-4 relative group">
+                                    <div class="flex justify-between items-start mb-2 relative z-20">
+                                        <h4 class="text-sm font-medium text-ink">{{ habit.title }} <span class="text-xs font-normal text-ink-soft">· {{ habit.kind === 'build' ? 'Build' : 'Quit' }}</span></h4>
+                                        <div class="flex items-center gap-2">
+                                            <button v-if="habit.kind === 'build'" @click.stop="checkInHabit(habit)" :disabled="pendingHabit === habit.id" :aria-pressed="habit.checked_today" class="border border-ink/20 px-2 py-1 text-xs">{{ habit.checked_today ? 'Undo check-in' : 'Check in today' }}</button>
+                                            <span v-else-if="habit.lapsed_today" class="text-xs px-2 py-1 bg-ink/5 text-ink-soft">Lapse logged today</span>
+                                            <button v-else @click.stop="logLapse(habit)" :disabled="pendingHabit === habit.id" class="border border-ink/20 px-2 py-1 text-xs">Log lapse</button>
+                                            <button @click.stop="deleteHabit(habit.id)" class="opacity-0 group-hover:opacity-100 transition-opacity duration-200 text-ink-faint hover:text-danger p-1"><i class="ph-light ph-x"></i></button>
+                                        </div>
+                                    </div>
+                                    <p v-if="habit.kind === 'build'" class="text-xs text-ink-soft">{{ habit.streak }} {{ habit.streak === 1 ? 'day' : 'days' }} in a row</p>
+                                    <template v-else>
+                                        <p v-if="habit.lapsed_today" class="text-xs text-ink-soft">No points today. Day 1 starts tomorrow.</p>
+                                        <template v-else>
+                                            <p class="text-xs text-ink-soft">Day {{ Math.max(0, habit.streak) + 1 }} · +{{ habit.next_clean_day_points }} {{ habit.next_clean_day_points === '1' ? 'point' : 'points' }} when the day ends</p>
+                                            <div class="relative w-full h-1 bg-ink/5 overflow-hidden mt-2" aria-hidden="true">
+                                                <div class="absolute inset-y-0 left-0 bg-indigo" :style="{ width: dayTimeProgress + '%' }"></div>
+                                            </div>
+                                        </template>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <form @submit.prevent="addHabit" class="flex gap-2 flex-shrink-0 relative z-10 mt-2 border-t border-ink/8 pt-4">
+                                <select v-model="newHabitKind" aria-label="Habit type" class="border border-ink/20 bg-paper text-xs px-2"><option value="build">Build</option><option value="quit">Quit</option></select>
+                                <input v-model="newHabitTitle" type="text" aria-label="Habit name" placeholder="Add a new habit…" class="min-w-0 border border-ink/20 px-3 py-2.5 focus:outline-none focus:border-ink flex-1 text-xs bg-transparent text-ink transition-colors duration-200 placeholder:text-ink-faint" required>
+                                <button type="submit" class="bg-ink text-paper font-medium px-4 py-2.5 hover:bg-ink-soft active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-1.5 text-xs">
+                                    Add
+                                </button>
+                            </form>
+                        </template>
+
+                        <!-- Shopping Tab -->
+                        <template v-if="habitsTab === 'shopping'">
+                            <div class="flex-1 overflow-y-auto pr-2 space-y-4 mb-4">
+                                <div v-if="activeShoppingItems.length === 0" class="text-xs text-ink-faint italic py-2 text-center">No items added yet.</div>
+                                <div v-for="item in activeShoppingItems" :key="item.id" class="ink-card p-4 relative group">
+                                    <div class="flex justify-between items-center relative z-20">
+                                        <h4 class="text-sm font-medium text-ink flex items-center gap-2">
+                                            {{ item.name }}
+                                            <span class="text-[9px] font-mono px-1.5 py-0.5 bg-ink/5 text-ink-faint rounded">Lvl {{ item.level }}</span>
+                                        </h4>
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-[9px] font-mono text-ink-faint mr-2">{{ item.points_required }} PTS</span>
+                                            <button @click.stop="completeShoppingItem(item.id)" class="text-[9px] font-bold tracking-[0.1em] px-3 py-1.5 bg-ink text-paper shadow-sm hover:bg-ink-soft active:scale-95 transition-all">BUY / COMPLETE</button>
+                                            <button @click.stop="deleteShoppingItem(item.id)" class="opacity-0 group-hover:opacity-100 transition-opacity duration-200 text-ink-faint hover:text-danger p-1"><i class="ph-light ph-x"></i></button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <form @submit.prevent="addShoppingItem" class="flex gap-2 flex-shrink-0 relative z-10 mt-2 border-t border-ink/8 pt-4">
+                                <input v-model="newShoppingName" type="text" placeholder="Add an item…" class="border border-ink/20 px-3 py-2.5 focus:outline-none focus:border-ink flex-1 text-xs bg-transparent text-ink transition-colors duration-200 placeholder:text-ink-faint" required>
+                                <input v-model="newShoppingLevel" type="number" min="1" max="10" placeholder="Lvl (1-10)" class="border border-ink/20 w-20 px-3 py-2.5 focus:outline-none focus:border-ink text-xs bg-transparent text-ink transition-colors duration-200 placeholder:text-ink-faint" required>
+                                <button type="submit" class="bg-ink text-paper font-medium px-4 py-2.5 hover:bg-ink-soft active:scale-[0.98] transition-all duration-200 flex items-center justify-center gap-1.5 text-xs">
+                                    Add
+                                </button>
+                            </form>
+                        </template>
+                    </div>
+                </transition>
+
+            </div>
+        </transition>
+
+        <div v-if="!displayOpen && !displayStarting" ref="missionMenu" class="mission-menu" :inert="!!modal">
+            <button ref="missionLauncher" type="button" class="mission-launcher"
+                    aria-label="Mission actions" :aria-expanded="missionMenuOpen" aria-controls="mission-actions"
+                    @click="missionMenuOpen = !missionMenuOpen">
+                <i class="ph-light ph-plus" aria-hidden="true"></i>
+            </button>
+            <transition name="mission-fan">
+                <div v-show="missionMenuOpen" id="mission-actions" class="mission-actions">
+                    <button type="button" class="add-mission" @click="openMissionAction('add')">
+                        <i class="ph-light ph-plus" aria-hidden="true"></i> Add mission
+                    </button>
+                    <button type="button" class="use-ai" @click="openMissionAction('ai')">
+                        <i class="ph-light ph-sparkle" aria-hidden="true"></i> Use AI
+                    </button>
+                </div>
+            </transition>
+        </div>
+
+        <section v-if="displayOpen" class="win-display" aria-label="Progress display" :style="{ '--day-fill': dayTimeProgress + '%' }">
+            <div :key="todayDateStr" class="display-day" role="progressbar" aria-label="Day elapsed" :aria-valuenow="Math.round(dayTimeProgress)"></div>
+            <div class="display-center">
+                <p class="display-date">{{ displayDate }}</p>
+                <button ref="displayClock" class="display-clock" type="button" @click="leaveWindowsDisplay" aria-label="Return to tracker">{{ displayTime }}</button>
+                <progress-bars :metrics="progressMetrics"></progress-bars>
+                <p v-if="displayMessage" class="display-message" role="status">{{ displayMessage }}</p>
+            </div>
+            <footer class="display-footer">
+                <dl class="display-stats">
+                    <div><dt>CPU</dt><dd>{{ health?.cpu ? Math.round(health.cpu.used_percent) + '%' : '—' }}</dd></div>
+                    <div><dt>Memory used</dt><dd>{{ health?.memory ? Math.round(health.memory.used_percent) + '%' : '—' }}</dd></div>
+                    <div><dt>{{ health?.disk?.drive || 'Disk' }} free</dt><dd>{{ health?.disk ? formatDiskSpace(health.disk.free_bytes) : '—' }}</dd></div>
+                </dl>
+            </footer>
+        </section>
+    </div>
+
+</body>
+</html>

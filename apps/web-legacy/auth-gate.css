@@ -1,0 +1,103 @@
+.auth-gate-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: rgb(var(--paper-rgb) / .94);
+    backdrop-filter: blur(8px);
+}
+
+.auth-gate-panel {
+    width: min(100%, 24rem);
+    display: grid;
+    gap: 1rem;
+    padding: 1.5rem;
+    border: 1px solid var(--line-hover);
+    background: var(--bg);
+    color: var(--text-main);
+    box-shadow: 0 20px 60px rgb(0 0 0 / .16);
+}
+
+.auth-gate-header h2 {
+    font-size: 1.35rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.auth-gate-header p {
+    margin: .25rem 0 0;
+    font-size: .8rem;
+    color: var(--text-muted);
+}
+
+.auth-gate-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .4rem;
+}
+
+.auth-gate-tabs button {
+    padding: .45rem .6rem;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: .82rem;
+    cursor: pointer;
+}
+
+.auth-gate-tabs button.active {
+    border-color: rgb(var(--indigo-rgb));
+    color: var(--text-main);
+    font-weight: 600;
+}
+
+.auth-gate-form {
+    display: grid;
+    gap: .75rem;
+}
+
+.auth-gate-form label {
+    display: grid;
+    gap: .3rem;
+    font-size: .78rem;
+}
+
+.auth-gate-form input {
+    min-width: 0;
+    padding: .5rem .65rem;
+    border: 1px solid var(--line-hover);
+    border-radius: .28rem;
+    background: var(--bg);
+    color: var(--text-main);
+    font-size: .88rem;
+}
+
+.auth-gate-tz {
+    margin: 0;
+    font-size: .74rem;
+    color: var(--text-muted);
+}
+
+.auth-gate-error {
+    margin: 0;
+    font-size: .8rem;
+    color: #c23b2b;
+}
+
+.auth-gate-primary {
+    padding: .58rem .85rem;
+    border: none;
+    border-radius: .28rem;
+    background: rgb(var(--indigo-rgb));
+    color: var(--on-indigo);
+    font-size: .86rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.auth-gate-primary:disabled {
+    opacity: .55;
+    cursor: default;
+}
