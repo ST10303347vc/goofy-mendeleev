@@ -2,6 +2,19 @@
 
 This repository contains the desktop tracker and the Limit Break mobile/web workspace. See [the unified app guide](docs/UNIFIED-APPS.md) for locations, launch commands, platform details, and the data integration plan.
 
+## Repository & Platform Checkouts
+
+All platforms live under one GitHub repository (`ST10303347vc/goofy-mendeleev`) with separate per-platform implementations and branches:
+
+- **`native-platform-migration`** (`limit-break-unified/` worktree): Active native development branch.
+  - `native/apple/` — Full unified iOS app in Swift/SwiftUI (`LimitBreakNative.xcodeproj` + `LimitBreakCore` Swift package, combining 15-Day Challenge and Full 4-Pillar RPG).
+  - `native/android/` — Native Android preview in Kotlin/Jetpack Compose.
+  - `native/macos/` — Native macOS desktop prototype in Swift/AppKit.
+  - `native/windows/` — Native Windows desktop prototype in C#/WPF.
+  - `apps/limit-break/` — Legacy React Native/Expo & web source (reference/fallback until native parity & migration are verified).
+- **`windows-desktop`** (`goofy-mendeleev/` worktree): Goofy Mendeleev desktop app checkout (Python + web dashboard + Mac/Windows shells).
+- **`unify-apps`** / **`master`**: Monorepo merge and baseline branches.
+
 Goofy Mendeleev is a personal tracker for tasks, workouts, habits, hydration, and progress through the year. The Mac app uses the original Quiet Tracker dashboard from `748462e`.
 
 Open **Goofy Mendeleev** from Spotlight or from your home Applications folder. Use the green window control to enter macOS full screen. The date opens Habits, the clock opens Archive, and tapping the water column advances its fill. The app works offline after setup.

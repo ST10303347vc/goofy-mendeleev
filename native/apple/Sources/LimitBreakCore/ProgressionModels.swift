@@ -1,6 +1,6 @@
 import Foundation
 
-public enum Pillar: String, CaseIterable, Codable, Identifiable, Sendable {
+public enum Pillar: String, CaseIterable, Codable, CodingKeyRepresentable, Identifiable, Sendable {
     case physical
     case mental
     case wealth

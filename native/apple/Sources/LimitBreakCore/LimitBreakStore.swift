@@ -977,14 +977,18 @@ public final class LimitBreakStore {
         profile.globalLevel = max(profile.globalLevel, ProgressionEngine.calculateGlobalLevel(totalXP: profile.globalXP))
 
         let todayKey = LimitBreakClock.dayKey(for: now)
-        if profile.lastActivityDayKey != todayKey {
-            if let lastKey = profile.lastActivityDayKey,
-               let lastDate = LimitBreakClock.date(fromDayKey: lastKey),
-               LimitBreakClock.isNextDay(now, after: lastDate) {
-                profile.currentStreak += 1
-            } else {
-                profile.currentStreak = 1
+        if let lastKey = profile.lastActivityDayKey {
+            if todayKey > lastKey {
+                if let lastDate = LimitBreakClock.date(fromDayKey: lastKey),
+                   LimitBreakClock.isNextDay(now, after: lastDate) {
+                    profile.currentStreak += 1
+                } else {
+                    profile.currentStreak = 1
+                }
+                profile.lastActivityDayKey = todayKey
             }
+        } else {
+            profile.currentStreak = 1
             profile.lastActivityDayKey = todayKey
         }
 

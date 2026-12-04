@@ -171,6 +171,12 @@ struct MainShellView: View {
                 onBack: { appModel.showingModePicker = false }
             )
         }
+        .onChange(of: appModel.showingModePicker) { isShowing in
+            if isShowing {
+                selectedModeForEdit = profile.appMode
+                selectedPillarsForEdit = profile.enabledPillars
+            }
+        }
     }
 
     private func shellNavButton(title: String, page: ShellPage) -> some View {

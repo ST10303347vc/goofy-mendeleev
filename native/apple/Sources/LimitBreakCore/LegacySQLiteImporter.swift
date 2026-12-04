@@ -52,6 +52,7 @@ public enum LegacySQLiteImporter {
         var db: OpaquePointer?
         guard sqlite3_open_v2(tempCopy.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK,
               let db else {
+            if let db { sqlite3_close(db) }
             throw LegacySQLiteImportError.unreadableSource
         }
         defer { sqlite3_close(db) }

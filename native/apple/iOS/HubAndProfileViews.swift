@@ -174,23 +174,45 @@ struct ProfileView: View {
 
                     // Profile Card
                     VStack(spacing: 12) {
-                        PowerLevelRingView(
-                            initial: initial.isEmpty ? "?" : initial,
-                            progressPercent: progress.progressPercent,
-                            accentColor: auraColor,
-                            size: 100,
-                            strokeWidth: 4
-                        )
+                        if profile.experienceMode == .challenge {
+                            let avatarColor = LBTheme.levelColor(for: progress.currentLevel)
+                            let day = LimitBreakClock.challengeDay(startDayKey: profile.challengeStartDayKey, now: Date())
+                            Image(progress.currentAssetName)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 112, height: 112)
+                                .clipShape(Circle())
+                                .overlay(Circle().stroke(avatarColor, lineWidth: 3))
+                                .shadow(color: avatarColor.opacity(0.6), radius: 14)
 
-                        Text(profile.displayName.uppercased())
-                            .font(.title3.weight(.black))
-                            .tracking(3)
-                            .foregroundColor(.white)
+                            Text(profile.displayName.uppercased())
+                                .font(.title3.weight(.black))
+                                .tracking(3)
+                                .foregroundColor(.white)
 
-                        Text(title.uppercased())
-                            .font(.caption.weight(.bold))
-                            .tracking(2)
-                            .foregroundColor(auraColor)
+                            Text("LEVEL \(progress.currentLevel) — DAY \(min(max(1, day), ProgressionEngine.challengeDurationDays)) OF \(ProgressionEngine.challengeDurationDays)")
+                                .font(.caption.weight(.bold))
+                                .tracking(2)
+                                .foregroundColor(avatarColor)
+                        } else {
+                            PowerLevelRingView(
+                                initial: initial.isEmpty ? "?" : initial,
+                                progressPercent: progress.progressPercent,
+                                accentColor: auraColor,
+                                size: 100,
+                                strokeWidth: 4
+                            )
+
+                            Text(profile.displayName.uppercased())
+                                .font(.title3.weight(.black))
+                                .tracking(3)
+                                .foregroundColor(.white)
+
+                            Text(title.uppercased())
+                                .font(.caption.weight(.bold))
+                                .tracking(2)
+                                .foregroundColor(auraColor)
+                        }
 
                         if let sensei {
                             Text("Path: \(sensei.name) • \(sensei.title)")
@@ -199,7 +221,7 @@ struct ProfileView: View {
                         }
 
                         HStack {
-                            statColumn(value: "\(profile.globalLevel)", label: "LEVEL")
+                            statColumn(value: "\(profile.experienceMode == .challenge ? progress.currentLevel : profile.globalLevel)", label: "LEVEL")
                             Divider().frame(height: 28).background(auraColor.opacity(0.4))
                             statColumn(value: "\(profile.globalXP)", label: "TOTAL XP")
                             Divider().frame(height: 28).background(auraColor.opacity(0.4))
@@ -209,6 +231,10 @@ struct ProfileView: View {
                     }
                     .padding(22)
                     .lbCard()
+
+                    if profile.experienceMode == .challenge {
+                        RadarChartView(pillarXP: profile.pillarXP, size: 240)
+                    }
 
                     // Pillar Breakdown
                     VStack(alignment: .leading, spacing: 10) {
@@ -309,7 +335,7 @@ struct ProfileView: View {
             }
             .fileImporter(
                 isPresented: $showingImporter,
-                allowedContentTypes: [.json, .database, .data],
+                allowedContentTypes: [.json, .data],
                 allowsMultipleSelection: false
             ) { result in
                 switch result {

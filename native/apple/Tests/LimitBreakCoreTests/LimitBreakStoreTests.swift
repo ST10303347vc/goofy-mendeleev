@@ -86,6 +86,7 @@ final class LimitBreakStoreTests: XCTestCase {
         XCTAssertEqual(store.state.habits.first(where: { $0.id == q1.id })?.streak, 1)
         try store.failHabit(id: q1.id, now: day2)
         XCTAssertEqual(store.state.habits.first(where: { $0.id == q1.id })?.streak, 0)
+        try store.completeCoreQuest(questID: "q_2", now: day2)
         try store.completeHabit(id: q1.id, now: day3)
         XCTAssertEqual(store.state.habits.first(where: { $0.id == q1.id })?.streak, 1)
         try store.deleteHabit(id: q2.id)
