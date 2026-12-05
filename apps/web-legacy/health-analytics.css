@@ -126,8 +126,21 @@
 .health-trends__coverage summary i { display: inline-block; margin-inline-start: 4px; }
 .health-trends__coverage[open] summary i { transform: rotate(180deg); }
 .health-trends__coverage p { padding-top: 8px; }
-.health-trends__coverage ul { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 7px 0 0; padding: 0; }
-.health-trends__coverage li { border: 1px solid var(--trend-rule); padding: 3px 6px; font-size: 11px; }
+.health-trends__coverage ul { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 7px 0 0; padding: 0; }
+.health-trends__coverage li { margin: 0; padding: 0; border: 0; }
+.health-trends__muscle-pill {
+    display: inline-flex;
+    align-items: baseline;
+    border: 1px solid var(--trend-rule);
+    border-radius: 0;
+    padding: 3px 6px;
+    font-size: 11px;
+    color: var(--text-main);
+    background: transparent;
+}
+.health-trends__muscle-pill:hover { background: rgb(var(--ink-rgb) / 0.05); }
+.health-trends__muscle-pill[aria-pressed="true"] { background: var(--text-main); color: var(--bg); border-color: var(--text-main); }
+.health-trends__muscle-pill[aria-pressed="true"] b { color: inherit; }
 .health-trends__coverage b { margin-left: 4px; font-variant-numeric: tabular-nums; color: var(--trend-ink); }
 .health-trends__loading { margin-top: 20px; }
 .health-trends__sr {

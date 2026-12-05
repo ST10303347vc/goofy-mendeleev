@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -499,5 +499,65 @@ describe('@goofy/api production integration tests', () => {
     const staleJob = await appInst.db.queryOne<{ status: string }>(`SELECT status FROM jobs WHERE idempotency_key = 'stale-1'`);
     expect(staleJob?.status).toBe('queued');
     expect(await enqueueScheduledRollovers(appInst.db, new Date(Date.now() + 2 * 86_400_000))).toBeGreaterThanOrEqual(1);
+  });
+
+  it('serves muscle atlas assets, sets blob media CSP, reports normalized diagnostics, and syncs locked-progress.json', async () => {
+    const localTemp = mkdtempSync(join(tmpdir(), 'goofy-mac-parity-test-'));
+    cleanups.push(async () => {
+      rmSync(localTemp, { recursive: true, force: true });
+    });
+
+    const appInst = await buildApp({
+      mode: 'local',
+      port: 0,
+      dataDir: join(localTemp, 'pgdata'),
+      logLevel: 'silent',
+    });
+    cleanups.push(() => appInst.close());
+
+    const indexRes = await appInst.app.inject({ method: 'GET', url: '/' });
+    expect(indexRes.statusCode).toBe(200);
+    expect(indexRes.headers['content-security-policy']).toContain("media-src 'self' blob:");
+    expect(indexRes.headers['content-security-policy']).not.toContain('upgrade-insecure-requests');
+    expect(indexRes.headers['strict-transport-security']).toBeUndefined();
+    expect(indexRes.body).toContain('body-map.js');
+    expect(indexRes.body).toContain('health-journal.js');
+
+    const cloudInst = await makeCloudApp();
+    const cloudHealth = await cloudInst.app.inject({ method: 'GET', url: '/healthz' });
+    expect(cloudHealth.statusCode).toBe(200);
+    expect(cloudHealth.headers['content-security-policy']).toContain('upgrade-insecure-requests');
+
+    const mapJsRes = await appInst.app.inject({ method: 'GET', url: '/body-map.js' });
+    expect(mapJsRes.statusCode).toBe(200);
+    expect(mapJsRes.body).toContain('HealthBodyMap');
+    expect(mapJsRes.body).toContain("name: 'Front'");
+    expect(mapJsRes.body).toContain("name: 'Back'");
+
+    const mapCssRes = await appInst.app.inject({ method: 'GET', url: '/body-map.css' });
+    expect(mapCssRes.statusCode).toBe(200);
+    expect(mapCssRes.body).toContain('.muscle-atlas');
+
+    const diagRes = await appInst.app.inject({ method: 'GET', url: '/api/workspace/diagnostics' });
+    expect(diagRes.statusCode).toBe(200);
+    const expectedSystem = process.platform === 'darwin' ? 'macOS' : process.platform === 'win32' ? 'Windows' : process.platform;
+    expect(diagRes.json().system).toBe(expectedSystem);
+
+    const addTaskRes = await appInst.app.inject({ method: 'POST', url: '/api/tasks', payload: { title: 'Locked progress task' } });
+    expect(addTaskRes.statusCode).toBe(200);
+    const taskId = addTaskRes.json().id;
+    const doneRes = await appInst.app.inject({
+      method: 'PUT',
+      url: `/api/tasks/${taskId}`,
+      payload: { completed: true, progress: 100, include_subtasks: true },
+    });
+    expect(doneRes.statusCode).toBe(200);
+
+    await appInst.syncLockedProgress();
+    const lockedPath = join(localTemp, 'locked-progress.json');
+    expect(existsSync(lockedPath)).toBe(true);
+    const lockedJson = JSON.parse(readFileSync(lockedPath, 'utf8'));
+    expect(lockedJson.task_points).toBe(2);
+    expect(lockedJson.task_points_text).toBe('2');
   });
 });

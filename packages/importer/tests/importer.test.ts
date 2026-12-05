@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createDatabase, runMigrations, type Database } from '@goofy/db';
-import { importLegacySqlite } from '../src/index.js';
+import { defaultProdDataDir, importLegacySqlite } from '../src/index.js';
 
 describe('@goofy/importer read-only SQLite import', () => {
   const cleanups: Array<() => Promise<void> | void> = [];
@@ -120,5 +120,9 @@ describe('@goofy/importer read-only SQLite import', () => {
     await expect(
       importLegacySqlite({ db, sourcePath: sqlitePath, email: 'local@goofy.local' }),
     ).rejects.toThrow(/already imported/i);
+  });
+
+  it('resolves macOS prod data directory to Goofy Mendeleev Prod/pgdata', () => {
+    expect(defaultProdDataDir('darwin')).toMatch(/Library[\\/]Application Support[\\/]Goofy Mendeleev Prod[\\/]pgdata$/);
   });
 });

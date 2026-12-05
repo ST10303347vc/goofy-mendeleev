@@ -28,6 +28,7 @@ import {
   readBodyweight,
   saveTrainingOutcomeTx,
   trainingPayload,
+  upsertExerciseWeightTx,
   writeManualWorkoutTx,
 } from '../services/training.js';
 import { listTasks } from '../services/tasks.js';
@@ -424,6 +425,52 @@ export function registerTrainingRoutes(app: FastifyInstance, db: Database, confi
         return { revision: nextRevision, draft: body['draft'] };
       });
     },
+  });
+
+  app.put('/api/training/weights', async (request) => {
+    const user = requireUser(request);
+    const body = request.body as Record<string, unknown> | null;
+    if (!body || typeof body !== 'object') {
+      throw new DomainError('Provide an exercise weight update.');
+    }
+    const rawKey = typeof body['exercise_key'] === 'string' ? body['exercise_key'].trim().toLowerCase() : '';
+    if (!rawKey || rawKey.length > 80) {
+      throw new DomainError('Invalid exercise key.');
+    }
+    const rawWeight = body['weight_kg'];
+    let weightKg: number | null = null;
+    if (rawWeight !== null && rawWeight !== undefined) {
+      if (typeof rawWeight !== 'number' || !Number.isFinite(rawWeight) || rawWeight < 0 || rawWeight > 500) {
+        throw new DomainError('Enter a working weight between 0 and 500 kg.');
+      }
+      weightKg = Math.round(rawWeight * 100) / 100;
+    }
+    const rawFeel = body['feel'];
+    let feel: 'easy' | 'solid' | 'hard' | undefined;
+    if (rawFeel !== undefined && rawFeel !== null) {
+      if (rawFeel !== 'easy' && rawFeel !== 'solid' && rawFeel !== 'hard') {
+        throw new DomainError('Feel must be easy, solid, or hard.');
+      }
+      feel = rawFeel;
+    }
+    const rawStep = body['step_kg'];
+    let stepKg: number | undefined;
+    if (rawStep !== undefined && rawStep !== null) {
+      if (typeof rawStep !== 'number' || !Number.isFinite(rawStep) || rawStep < 0.25 || rawStep > 25) {
+        throw new DomainError('Step increment must be between 0.25 and 25 kg.');
+      }
+      stepKg = Math.round(rawStep * 100) / 100;
+    }
+
+    return db.transaction(async (tx) => {
+      const entry = {
+        weight_kg: weightKg,
+        ...(feel ? { feel } : {}),
+        ...(stepKg ? { step_kg: stepKg } : {}),
+      };
+      const weights = await upsertExerciseWeightTx(tx, user.id, rawKey, entry);
+      return { exercise_weights: weights };
+    });
   });
 
   app.get('/api/health/briefing', async (request) => {

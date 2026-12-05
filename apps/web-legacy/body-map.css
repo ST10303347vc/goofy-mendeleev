@@ -10,6 +10,12 @@
     --atlas-detail: #b0b4b7;
     --atlas-grid: rgb(var(--ink-rgb) / .07);
     --atlas-surface: #fafafa;
+    --atlas-rec-red: #d95d52;
+    --atlas-rec-red-edge: #a6372e;
+    --atlas-rec-orange: #df903b;
+    --atlas-rec-orange-edge: #ad651b;
+    --atlas-rec-green: #469c6d;
+    --atlas-rec-green-edge: #286e48;
     min-width: 0;
 }
 
@@ -23,6 +29,12 @@
     --atlas-worked-edge: #75576c;
     --atlas-preview: #806478;
     --atlas-selection: #382535;
+    --atlas-rec-red: #c9584d;
+    --atlas-rec-red-edge: #9b352c;
+    --atlas-rec-orange: #d48836;
+    --atlas-rec-orange-edge: #9f5d17;
+    --atlas-rec-green: #4b946a;
+    --atlas-rec-green-edge: #2f6948;
 }
 
 :root[data-theme="dark"] .muscle-atlas {
@@ -36,6 +48,12 @@
     --atlas-skipped: #e6b073;
     --atlas-preview: #b2bddf;
     --atlas-selection: #f8f5eb;
+    --atlas-rec-red: #e47166;
+    --atlas-rec-red-edge: #f3968c;
+    --atlas-rec-orange: #e9a34c;
+    --atlas-rec-orange-edge: #f4be75;
+    --atlas-rec-green: #5dc188;
+    --atlas-rec-green-edge: #86d6a9;
 }
 
 :root[data-theme="cyberpunk"] .muscle-atlas {
@@ -49,6 +67,12 @@
     --atlas-skipped: #eac37e;
     --atlas-preview: #9cbde1;
     --atlas-selection: #fff1fc;
+    --atlas-rec-red: #f26b7a;
+    --atlas-rec-red-edge: #ff98a4;
+    --atlas-rec-orange: #f0ad4e;
+    --atlas-rec-orange-edge: #ffcb7c;
+    --atlas-rec-green: #45d09e;
+    --atlas-rec-green-edge: #7ae5be;
 }
 
 .atlas-plate {
@@ -95,14 +119,21 @@
     fill: var(--atlas-muscle);
     stroke: var(--atlas-edge);
     stroke-width: .48;
+    pointer-events: all;
+    transition: filter .12s ease, stroke-width .12s ease;
 }
 
 .atlas-muscle.atlas-is-skipped { stroke: var(--atlas-skipped); }
 .atlas-muscle.atlas-is-worked { fill: var(--atlas-worked); stroke: var(--atlas-worked-edge); }
+.atlas-muscle.atlas-rec-red { fill: var(--atlas-rec-red); stroke: var(--atlas-rec-red-edge); }
+.atlas-muscle.atlas-rec-orange { fill: var(--atlas-rec-orange); stroke: var(--atlas-rec-orange-edge); }
+.atlas-muscle.atlas-rec-green { fill: var(--atlas-rec-green); stroke: var(--atlas-rec-green-edge); }
+.atlas-muscle.atlas-is-active { filter: brightness(1.12) saturate(1.1); stroke: var(--atlas-selection); stroke-width: 1.05; }
+.atlas-skipped-hatch, .atlas-preview-outline, .atlas-partial-outline, .atlas-selected-outline { pointer-events: none; }
 .atlas-hatch-line { stroke: var(--atlas-skipped); stroke-width: 1.55; }
 .atlas-preview-outline { stroke: var(--atlas-preview); stroke-width: 1.25; stroke-dasharray: 3 2.2; pointer-events: none; }
 .atlas-planned-outline { stroke-dasharray: none; }
-.atlas-selected-outline { fill: none; stroke: var(--atlas-selection); stroke-width: 5; pointer-events: none; }
+.atlas-selected-outline { fill: none; stroke: var(--atlas-selection); stroke-width: 4.5; pointer-events: none; }
 .atlas-detail { stroke: var(--atlas-detail); stroke-width: .56; pointer-events: none; }
 .atlas-fibers { fill: none; stroke: var(--atlas-skin); stroke-width: .65; opacity: .36; pointer-events: none; }
 
@@ -129,6 +160,9 @@
 .atlas-legend dd { margin: 0; color: var(--text-muted); }
 .atlas-swatch { width: 11px; height: 11px; flex: 0 0 11px; border-radius: 2px; }
 .atlas-swatch-worked { background-color: var(--atlas-worked); }
+.atlas-swatch-red { background-color: var(--atlas-rec-red); }
+.atlas-swatch-orange { background-color: var(--atlas-rec-orange); }
+.atlas-swatch-green { background-color: var(--atlas-rec-green); }
 .atlas-swatch-skipped {
     border: 1px solid var(--atlas-skipped);
     background: repeating-linear-gradient(122deg, transparent 0 2px, var(--atlas-skipped) 2px 3px);
@@ -139,11 +173,22 @@
 .atlas-swatch-partial { background: var(--atlas-worked); border: 1.5px dashed var(--bg); outline: 1px solid var(--atlas-worked-edge); }
 .atlas-unlogged-outline { stroke: var(--atlas-preview); stroke-width: 1.5; stroke-dasharray: 1 2; }
 .atlas-partial-outline { fill: none; stroke: var(--bg); stroke-width: 1.5; stroke-dasharray: 3 2; }
-.atlas-region { cursor: pointer; touch-action: manipulation; }
+.atlas-region { cursor: pointer; touch-action: manipulation; pointer-events: all; }
 .atlas-region:hover .atlas-muscle { stroke: var(--atlas-selection); stroke-width: .95; }
 .atlas-region:focus-visible { outline: 2px dashed var(--atlas-selection); outline-offset: 4px; }
 .atlas-inspector { padding: 10px 22px 14px; border-top: 1px solid var(--journal-rule, var(--line)); }
 .atlas-inspector > label, .atlas-evidence header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.atlas-evidence-head-actions { display: inline-flex; align-items: center; gap: 6px; }
+.atlas-close {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+.atlas-close:hover { background: var(--journal-muted, rgb(var(--ink-rgb) / .06)); color: var(--text-main); }
 .atlas-inspector > label { font-size: 12px; font-weight: 550; }
 .atlas-inspector select {
     min-width: 0;

@@ -1,6 +1,5 @@
-import { join } from 'node:path';
 import { createDatabase, runMigrations } from '@goofy/db';
-import { defaultLegacySqlitePath, importLegacySqlite } from './import-sqlite.js';
+import { defaultLegacySqlitePath, defaultProdDataDir, importLegacySqlite } from './import-sqlite.js';
 
 function parseArgs(argv: string[]) {
   const args: Record<string, string | boolean> = {};
@@ -13,14 +12,6 @@ function parseArgs(argv: string[]) {
     }
   }
   return args;
-}
-
-function defaultProdDataDir(): string {
-  if (process.platform === 'win32') {
-    const localAppData = process.env['LOCALAPPDATA'] || join(process.env['USERPROFILE'] || '', 'AppData', 'Local');
-    return join(localAppData, 'Goofy Mendeleev Prod', 'pgdata');
-  }
-  return join(process.env['HOME'] || '.', '.local', 'share', 'goofy-mendeleev-prod', 'pgdata');
 }
 
 async function main() {

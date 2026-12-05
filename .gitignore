@@ -3,11 +3,15 @@ dist/
 *.tsbuildinfo
 .env
 .env.local
+.build/
 pgdata/
 backups/
 .local-secrets.json
+.runtime.json
+locked-progress.json
 target/
 apps/desktop/target/
 *.log
 *.db
 *.sqlite
+.DS_Store

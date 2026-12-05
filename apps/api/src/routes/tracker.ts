@@ -37,8 +37,7 @@ import {
   listTasks,
   preserveCompletionPoints,
 } from '../services/tasks.js';
-import { adjustWorkoutCountsTx, healthContextForUser, saveTrainingOutcomeTx, trainingPayload } from '../services/training.js';
-import { namedExerciseDetails } from '@goofy/core';
+import { adjustWorkoutCountsTx, healthContextForUser, syncCustomWorkoutCompletionTx, trainingPayload } from '../services/training.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -178,40 +177,9 @@ export function registerTrackerRoutes(app: FastifyInstance, db: Database) {
     const todayIso = localDateIso(now, user.timezone);
     return db.transaction(async (tx) => {
       await refreshDailyStateTx(tx, user.id, todayIso);
-      const updated = await changeTask(tx, user.id, user.timezone, now, taskId, nextData, async (task, completed) => {
-        const steps = (
-          await tx.query<{ title: string }>(`SELECT title FROM tasks WHERE user_id = $1 AND parent_id = $2 ORDER BY id`, [
-            user.id,
-            Number(task.id),
-          ])
-        ).rows.map((s) => s.title);
-        const details = namedExerciseDetails(task.title, steps);
-        const slot = `custom-${task.id}`;
-        const prior = await tx.queryOne<{ status: string }>(
-          `SELECT status FROM training_completions WHERE user_id = $1 AND day = $2 AND slot = $3`,
-          [user.id, todayIso, slot],
-        );
-        const wasDone = prior?.status === 'completed';
-        if (!completed) {
-          await tx.query(`DELETE FROM training_completions WHERE user_id = $1 AND day = $2 AND slot = $3`, [
-            user.id,
-            todayIso,
-            slot,
-          ]);
-        } else {
-          await saveTrainingOutcomeTx(
-            tx,
-            user.id,
-            todayIso,
-            { slot, title: task.title, kind: 'session', steps: details.steps, muscle_groups: details.muscle_groups },
-            'completed',
-            now.toISOString(),
-            details,
-          );
-        }
-        const delta = (completed ? 1 : 0) - (wasDone ? 1 : 0);
-        if (delta !== 0) await adjustWorkoutCountsTx(tx, user.id, delta);
-      });
+      const updated = await changeTask(tx, user.id, user.timezone, now, taskId, nextData, (task, completed) =>
+        syncCustomWorkoutCompletionTx(tx, user.id, todayIso, now, task, completed),
+      );
       if (!updated) throw new DomainError('Task not found', 404, 'TASK_NOT_FOUND');
       return updated;
     });

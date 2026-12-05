@@ -35,11 +35,11 @@ window.DataSettings = {
         createDiagnostics() {
             this.run(async () => {
                 const report = await this.request('/api/workspace/diagnostics');
-                const system = report.system === 'Darwin' ? 'macOS' : report.system;
+                const system = (report.system === 'darwin' || report.system === 'Darwin') ? 'macOS' : report.system;
                 this.diagnostics = [
                     'App version  ' + report.version,
                     'Operating system  ' + system,
-                    'SQLite version  ' + report.sqlite,
+                    'Database engine  ' + (report.database || report.sqlite),
                     'Database integrity  ' + report.integrity,
                 ].join('\n');
             });

@@ -225,7 +225,7 @@ export function registerIntegrationRoutes(app: FastifyInstance, db: Database, co
   // --- Workspace & Backups ---
   app.get('/api/workspace/diagnostics', async () => ({
     version: '2.0.0-prod',
-    system: process.platform,
+    system: process.platform === 'darwin' ? 'macOS' : process.platform === 'win32' ? 'Windows' : process.platform,
     sqlite: db.driver,
     database: db.driver,
     integrity: 'ok',

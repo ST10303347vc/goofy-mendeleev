@@ -11,8 +11,9 @@ import { ZodError } from 'zod';
 import { DomainError } from '@goofy/core';
 import { AgentRuntime } from '@goofy/agent';
 import { createDatabase, runMigrations, type Database } from '@goofy/db';
-import { loadConfig, type AppConfig } from './config.js';
+import { loadConfig, localStateDir, type AppConfig } from './config.js';
 import { createAuthHook, ensureLocalUser, type AuthUser } from './middleware/auth.js';
+import { writeLockedProgressFile } from './services/balances.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerTrackerRoutes } from './routes/tracker.js';
 import { registerTrainingRoutes } from './routes/training.js';
@@ -25,6 +26,7 @@ export interface AppInstance {
   db: Database;
   config: AppConfig;
   runtime: AgentRuntime;
+  syncLockedProgress(): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -40,8 +42,9 @@ export async function buildApp(
   const db = existingDb ?? (await createDatabase({ connectionString: config.databaseUrl, dataDir: config.dataDir }));
   await runMigrations(db);
 
-  const localUserPromise: Promise<AuthUser | null> =
-    config.mode === 'local' ? ensureLocalUser(db) : Promise.resolve(null);
+  const localUser: AuthUser | null =
+    config.mode === 'local' ? await ensureLocalUser(db) : null;
+  const localUserPromise = Promise.resolve(localUser);
 
   const app = Fastify({
     logger:
@@ -56,9 +59,14 @@ export async function buildApp(
     bodyLimit: 8 * 1024 * 1024,
   });
 
+  const corsOrigin =
+    config.mode === 'local' && config.port === 0 && !process.env['CORS_ORIGINS']
+      ? [/^http:\/\/(127\.0\.0\.1|localhost):\d+$/]
+      : config.corsOrigins;
+
   await app.register(cookie);
   await app.register(cors, {
-    origin: config.corsOrigins,
+    origin: corsOrigin,
     credentials: true,
   });
   await app.register(helmet, {
@@ -68,13 +76,16 @@ export async function buildApp(
         scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
         styleSrc: ["'self'", "'unsafe-inline'"],
         imgSrc: ["'self'", 'data:', 'blob:'],
+        mediaSrc: ["'self'", 'blob:'],
         connectSrc: ["'self'"],
         frameAncestors: ["'none'"],
         objectSrc: ["'none'"],
         baseUri: ["'none'"],
         formAction: ["'self'"],
+        upgradeInsecureRequests: config.mode === 'cloud' ? [] : null,
       },
     },
+    hsts: config.mode === 'cloud' ? undefined : false,
     frameguard: { action: 'deny' },
   });
   await app.register(multipart, { limits: { fileSize: 16 * 1024 * 1024 } });
@@ -129,12 +140,44 @@ export async function buildApp(
     });
   }
 
+  const stateDir = localStateDir(config);
+  let closing = false;
+  let syncQueue: Promise<void> = Promise.resolve();
+
+  const syncLockedProgress = (): Promise<void> => {
+    if (!stateDir || closing) return Promise.resolve();
+    const next = syncQueue.then(async () => {
+      if (closing) return;
+      const localUser = await localUserPromise;
+      if (!localUser || closing) return;
+      await writeLockedProgressFile(db, localUser.id, stateDir);
+    });
+    syncQueue = next.catch(() => undefined);
+    return next;
+  };
+
+  if (stateDir) {
+    app.addHook('onResponse', async (request, reply) => {
+      if (closing || reply.statusCode >= 400) return;
+      const path = request.url.split('?')[0] || '/';
+      const isReadSync = path === '/api/dashboard' || path === '/api/public-progress' || path === '/api/stats';
+      const isMutationSync = path.startsWith('/api/') && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method);
+      if (isReadSync || isMutationSync) {
+        void syncLockedProgress().catch(() => undefined);
+      }
+    });
+  }
+
   return {
     app,
     db,
     config,
     runtime,
+    syncLockedProgress,
     async close() {
+      await syncQueue;
+      await syncLockedProgress().catch(() => undefined);
+      closing = true;
       await app.close();
       if (!existingDb) {
         await db.close();

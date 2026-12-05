@@ -148,31 +148,60 @@
 
             <section class="training-panel glass-panel" aria-labelledby="plan-heading">
                 <button type="button" class="training-open" ref="trainingCard" @click="openHealth($event)"
-                        aria-label="Open Health journal" aria-haspopup="dialog"></button>
+                        aria-label="Open Health body and recovery view" aria-haspopup="dialog"></button>
                 <header>
-                    <h2 id="plan-heading" class="label-jp">Today's plan</h2>
+                    <h2 id="plan-heading" class="label-jp">Next up</h2>
                     <span>{{ todaysPlanOverallProgress }}%</span>
                 </header>
                 <div class="stroke-track h-[3px]" aria-hidden="true">
                     <div class="stroke-fill bg-indigo" :style="{width: todaysPlanOverallProgress + '%'}"></div>
                 </div>
-                <div class="training-focus">
-                    <div aria-live="polite">
-                        <template v-if="dashboardWorkout">
-                            <p v-if="previewNextTraining || dashboardWorkout.optional" class="training-caption">
-                                {{ previewNextTraining ? 'Up next' : 'Optional' }}
+                <div class="training-focus" :class="{ 'has-list': nextUpItem?.exercises?.length }">
+                    <template v-if="nextUpItem">
+                        <div class="training-focus-head" aria-live="polite">
+                            <p class="training-caption">
+                                {{ previewNextTraining ? 'Up next · ' : '' }}{{ nextUpItem.label }}{{ nextUpItem.optional ? ' · Optional' : '' }}
                             </p>
-                            <h3>{{ dashboardWorkout.title }}</h3>
-                        </template>
-                        <p v-else-if="training.day">{{ allTodaysWorkouts.length ? 'Today’s plan is clear.' : 'Nothing scheduled today.' }}</p>
-                    </div>
-                    <div v-if="dashboardWorkout" class="training-actions">
-                        <button v-if="!previewNextTraining" type="button" class="training-complete"
-                                @click="changeDashboardWorkout(dashboardWorkout, 'complete', $event)"
-                                :disabled="trainingPending !== null" :aria-label="'Complete ' + dashboardWorkout.title">Complete</button>
-                        <button v-if="pendingTraining.length > 1" type="button" class="training-next"
-                                @click="previewNextTraining = !previewNextTraining">{{ previewNextTraining ? 'Back to current' : 'See next' }}</button>
-                    </div>
+                            <h3>{{ nextUpItem.title }}</h3>
+                        </div>
+
+                        <ul v-if="nextUpItem.exercises?.length" class="training-exercises" @click.stop>
+                            <li v-for="ex in nextUpItem.exercises" :key="ex.key" class="training-ex-row">
+                                <span class="training-ex-name">{{ ex.name }}</span>
+
+                                <form v-if="weightEditor && weightEditor.key === ex.key" class="training-ex-edit" @submit.prevent="saveWeightEdit(ex)">
+                                    <input type="number" step="0.25" min="0" max="500" v-model="weightEditor.value"
+                                           aria-label="Weight in kg (leave blank for bodyweight)" placeholder="BW">
+                                    <button type="submit" :disabled="weightSaving === ex.key">Save</button>
+                                    <button type="button" @click="weightEditor = null">×</button>
+                                </form>
+                                <button v-else type="button" class="training-ex-weight" :disabled="weightSaving === ex.key"
+                                        :title="'Edit working weight for ' + ex.name" @click="openWeightEdit(ex)">
+                                    {{ formatWeightLabel(ex.weight_kg) }}
+                                </button>
+
+                                <div class="training-ex-feel" role="group" :aria-label="'Progression feel for ' + ex.name">
+                                    <button v-for="f in ['hard', 'solid', 'easy']" :key="f" type="button"
+                                            :aria-pressed="ex.feel === f" :disabled="weightSaving === ex.key"
+                                            @click="setExerciseFeel(ex, f)">{{ f[0].toUpperCase() + f.slice(1) }}</button>
+                                    <button v-if="ex.feel === 'easy' && ex.next_weight !== null" type="button"
+                                            class="training-ex-bump" :disabled="weightSaving === ex.key"
+                                            :title="'Move weight up to ' + ex.next_weight + ' kg'"
+                                            @click="bumpExerciseWeight(ex)">↑ {{ ex.next_weight }} kg</button>
+                                </div>
+                            </li>
+                        </ul>
+
+                        <div class="training-actions">
+                            <button type="button" class="training-complete"
+                                    @click="runNextUp(nextUpItem, $event)"
+                                    :disabled="nextUpItem.kind === 'water' ? waterTapQueue !== null : trainingPending !== null"
+                                    :aria-label="nextUpItem.actionLabel + ' ' + nextUpItem.title">{{ nextUpItem.actionLabel }}</button>
+                            <button v-if="nextUpQueue.length > 1" type="button" class="training-next"
+                                    @click="previewNextTraining = !previewNextTraining">{{ previewNextTraining ? 'Back' : 'Next' }}</button>
+                        </div>
+                    </template>
+                    <p v-else-if="training.day">{{ allTodaysWorkouts.length ? 'All done for today.' : 'Nothing scheduled today.' }}</p>
                 </div>
             </section>
 

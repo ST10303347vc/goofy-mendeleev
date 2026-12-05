@@ -98,6 +98,7 @@ function historyEntry(row: {
   title: string;
   kind: string;
   status: string;
+  completed_at: string;
   planned_details: unknown;
 }) {
   const details = parseJsonCol<Record<string, any>>(row.planned_details, {});
@@ -112,6 +113,7 @@ function historyEntry(row: {
     title: details['exercise_title'] || row.title,
     category: details['category'] || categoryFor(slot),
     status: row.status,
+    completed_at: row.completed_at,
     muscle_groups: muscles,
     minutes: details['minutes'] ?? null,
     reps: details['reps'] ?? null,
@@ -284,6 +286,90 @@ export async function blocksForDay(tx: QueryClient, userId: string, dayIso: stri
   const plan = await resolveAthletePlan(tx, userId, dayIso);
   if (plan) return planDayBlocks(plan, dayIso);
   return exampleBlocksFor(tx, userId, dayIso);
+}
+
+export interface ExerciseWeightEntry {
+  weight_kg: number | null;
+  feel?: 'easy' | 'solid' | 'hard';
+  step_kg?: number;
+  updated_at?: string;
+}
+
+export async function readExerciseWeights(
+  tx: QueryClient,
+  userId: string,
+): Promise<Record<string, ExerciseWeightEntry>> {
+  const row = await tx.queryOne<{ value: string }>(
+    `SELECT value FROM user_settings WHERE user_id = $1 AND key = 'exercise_weights'`,
+    [userId],
+  );
+  let weights: Record<string, ExerciseWeightEntry> = {};
+  if (row?.value) {
+    try {
+      const parsed = JSON.parse(row.value);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        weights = { ...parsed };
+      }
+    } catch {
+      weights = {};
+    }
+  }
+
+  const recentRows = (
+    await tx.query<{ day: string; planned_details: unknown }>(
+      `SELECT day, planned_details FROM training_completions
+       WHERE user_id = $1 AND status = 'completed' AND kind IN ('session', 'movement')
+       ORDER BY day DESC, completed_at DESC LIMIT 80`,
+      [userId],
+    )
+  ).rows;
+  for (const r of recentRows) {
+    const sets = parseJsonCol<Record<string, any>>(r.planned_details, {})['tracking']?.sets;
+    if (!Array.isArray(sets)) continue;
+    for (const s of sets) {
+      if (typeof s?.exercise_id !== 'string' || s.exercise_id in weights) continue;
+      if (typeof s.load_kg === 'number' && Number.isFinite(s.load_kg)) {
+        weights[s.exercise_id] = { weight_kg: s.load_kg, updated_at: r.day };
+      }
+    }
+  }
+  return weights;
+}
+
+export async function upsertExerciseWeightTx(
+  tx: QueryClient,
+  userId: string,
+  exerciseKey: string,
+  update: ExerciseWeightEntry,
+): Promise<Record<string, ExerciseWeightEntry>> {
+  const row = await tx.queryOne<{ value: string }>(
+    `SELECT value FROM user_settings WHERE user_id = $1 AND key = 'exercise_weights' FOR UPDATE`,
+    [userId],
+  );
+  let current: Record<string, ExerciseWeightEntry> = {};
+  if (row?.value) {
+    try {
+      const parsed = JSON.parse(row.value);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        current = parsed;
+      }
+    } catch {
+      current = {};
+    }
+  }
+  const existing = current[exerciseKey];
+  current[exerciseKey] = {
+    ...(existing || {}),
+    ...update,
+    updated_at: update.updated_at || new Date().toISOString(),
+  };
+  await tx.query(
+    `INSERT INTO user_settings (user_id, key, value)
+     VALUES ($1, 'exercise_weights', $2)
+     ON CONFLICT (user_id, key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+    [userId, JSON.stringify(current)],
+  );
+  return current;
 }
 
 export async function readBodyweight(tx: QueryClient, userId: string, startIso: string, endIso: string) {
@@ -487,7 +573,8 @@ export async function trainingPayload(tx: QueryClient, userId: string, dayIso: s
     daily_basics: dailyBasics,
     friday_freshness: fridayRatings,
     guided_drafts: drafts,
-    bodyweight: await readBodyweight(tx, userId, addDaysIso(dayIso, -40), dayIso),
+    bodyweight: await readBodyweight(tx, userId, addDaysIso(dayIso, -3650), dayIso),
+    exercise_weights: await readExerciseWeights(tx, userId),
     athlete_plan: plan,
     boxing_recovery: [],
     athlete_start_suggestion: EIGHT_WEEK_START,
@@ -529,6 +616,48 @@ export async function saveTrainingOutcomeTx(
        status = EXCLUDED.status`,
     [userId, dayIso, block.slot, block.title, block.kind, timestamp, version, JSON.stringify(snapshot), status],
   );
+}
+
+export async function syncCustomWorkoutCompletionTx(
+  tx: QueryClient,
+  userId: string,
+  todayIso: string,
+  now: Date,
+  task: { id: number; title: string },
+  completed: boolean,
+): Promise<void> {
+  const steps = (
+    await tx.query<{ title: string }>(`SELECT title FROM tasks WHERE user_id = $1 AND parent_id = $2 ORDER BY id`, [
+      userId,
+      Number(task.id),
+    ])
+  ).rows.map((s) => s.title);
+  const details = namedExerciseDetails(task.title, steps);
+  const slot = `custom-${task.id}`;
+  const prior = await tx.queryOne<{ status: string }>(
+    `SELECT status FROM training_completions WHERE user_id = $1 AND day = $2 AND slot = $3`,
+    [userId, todayIso, slot],
+  );
+  const wasDone = prior?.status === 'completed';
+  if (!completed) {
+    await tx.query(`DELETE FROM training_completions WHERE user_id = $1 AND day = $2 AND slot = $3`, [
+      userId,
+      todayIso,
+      slot,
+    ]);
+  } else {
+    await saveTrainingOutcomeTx(
+      tx,
+      userId,
+      todayIso,
+      { slot, title: task.title, kind: 'session', steps: details.steps, muscle_groups: details.muscle_groups },
+      'completed',
+      now.toISOString(),
+      details,
+    );
+  }
+  const delta = (completed ? 1 : 0) - (wasDone ? 1 : 0);
+  if (delta !== 0) await adjustWorkoutCountsTx(tx, userId, delta);
 }
 
 export async function changeTrainingSlotTx(

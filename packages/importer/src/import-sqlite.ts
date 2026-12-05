@@ -45,6 +45,18 @@ export function defaultLegacySqlitePath(): string {
   return join(xdg, 'goofy-mendeleev', 'tracker.db');
 }
 
+export function defaultProdDataDir(platform: NodeJS.Platform = process.platform): string {
+  if (platform === 'win32') {
+    const localAppData = process.env['LOCALAPPDATA'] || join(process.env['USERPROFILE'] || '', 'AppData', 'Local');
+    return join(localAppData, 'Goofy Mendeleev Prod', 'pgdata');
+  }
+  if (platform === 'darwin') {
+    return join(process.env['HOME'] || '.', 'Library', 'Application Support', 'Goofy Mendeleev Prod', 'pgdata');
+  }
+  const xdg = process.env['XDG_DATA_HOME'] || join(process.env['HOME'] || '.', '.local', 'share');
+  return join(xdg, 'goofy-mendeleev-prod', 'pgdata');
+}
+
 function sqliteTables(sqlite: DatabaseSync): Set<string> {
   const rows = sqlite.prepare(`SELECT name FROM sqlite_master WHERE type = 'table'`).all() as Array<{ name: string }>;
   return new Set(rows.map((r) => r.name));

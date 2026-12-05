@@ -1,3 +1,5 @@
+import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { QueryClient } from '@goofy/db';
 
 export interface BalanceRow {
@@ -64,6 +66,21 @@ export async function adjustTaskPoints(
     [userId, delta.toString(), sourceKind, sourceRef, idempotencyKey ?? null],
   );
   return BigInt(row!.task_points);
+}
+
+export async function writeLockedProgressFile(client: QueryClient, userId: string, stateDir: string): Promise<void> {
+  const bal = await ensureBalanceRow(client, userId);
+  mkdirSync(stateDir, { recursive: true });
+  const target = join(stateDir, 'locked-progress.json');
+  const temp = join(stateDir, `.locked-progress.json.tmp.${process.pid}`);
+  const payload = {
+    task_points: Number(bal.task_points) || 0,
+    task_points_text: bal.task_points,
+    yearly_workouts: Number(bal.yearly_workouts) || 0,
+    updated_at: new Date().toISOString(),
+  };
+  writeFileSync(temp, JSON.stringify(payload, null, 2), { encoding: 'utf8', mode: 0o600 });
+  renameSync(temp, target);
 }
 
 export async function readStats(tx: QueryClient, userId: string) {

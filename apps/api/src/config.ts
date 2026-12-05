@@ -73,7 +73,18 @@ function loadOrCreateLocalSecrets(dataDir: string): { authSecret: string; encryp
   return generated;
 }
 
+export function localStateDir(config: Pick<AppConfig, 'mode' | 'dataDir'>): string | null {
+  if (config.mode !== 'local' || !config.dataDir || config.dataDir === 'memory://') {
+    return null;
+  }
+  return dirname(resolve(config.dataDir));
+}
+
 export function resolveWebLegacyDir(): string {
+  const envDir = process.env['GOOFY_WEB_DIR'];
+  if (envDir && existsSync(join(envDir, 'index.html'))) {
+    return resolve(envDir);
+  }
   const here = dirname(fileURLToPath(import.meta.url));
   const candidates = [
     resolve(here, '../../web-legacy'),
@@ -87,7 +98,8 @@ export function resolveWebLegacyDir(): string {
 
 export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
   const mode: AppMode = overrides.mode ?? (process.env['APP_MODE'] === 'cloud' ? 'cloud' : 'local');
-  const port = overrides.port ?? Number(process.env['PORT'] || (mode === 'local' ? 18766 : 8080));
+  const envPort = process.env['PORT'];
+  const port = overrides.port ?? (envPort !== undefined && envPort !== '' ? Number(envPort) : mode === 'local' ? 18766 : 8080);
   const host = overrides.host ?? (process.env['HOST'] || (mode === 'local' ? '127.0.0.1' : '0.0.0.0'));
   const databaseUrl = overrides.databaseUrl ?? (process.env['DATABASE_URL'] || undefined);
   const explicitMemoryTest = overrides.dataDir === 'memory://';

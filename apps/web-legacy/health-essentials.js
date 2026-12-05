@@ -3,7 +3,7 @@
     const shortDate = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
     const reminders = [
         { slot: 'morning-water', label: 'Morning salt water', icon: 'ph-sun-horizon' },
-        { slot: 'creatine', label: 'Creatine', icon: 'ph-flask' },
+        { slot: 'creatine', label: 'Creatine + water', icon: 'ph-flask' },
     ];
 
     window.HealthEssentials = {
@@ -82,7 +82,7 @@
                 <div class="daily-essentials__grid">
                     <div class="daily-essentials__water">
                         <div class="daily-essentials__water-reading">
-                            <span class="daily-essentials__label"><i class="ph-light ph-drop" aria-hidden="true"></i>Water logged</span>
+                            <span class="daily-essentials__label"><i class="ph-light ph-drop" aria-hidden="true"></i>Daily water</span>
                             <p v-if="waterValue" class="daily-essentials__amount" aria-live="polite">{{ waterValue.value }} <small>{{ waterValue.unit }}</small></p>
                             <p v-else class="daily-essentials__missing">{{ isToday ? 'Loading…' : 'No entry' }}</p>
                         </div>

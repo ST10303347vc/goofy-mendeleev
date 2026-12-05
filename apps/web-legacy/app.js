@@ -29,9 +29,11 @@ createApp({
             browserTheme: document.documentElement.dataset.theme,
             currentTime: '',
             currentDate: '',
-            training: { day: null, today: [], tomorrow: null },
+            training: { day: null, today: [], tomorrow: null, exercise_weights: {} },
             trainingPending: null,
             previewNextTraining: false,
+            weightEditor: null,
+            weightSaving: null,
             missionMenuOpen: false,
             healthSlot: null,
             assistantContext: null,
@@ -115,6 +117,68 @@ createApp({
         pendingTraining() {
             return this.allTodaysWorkouts.filter(workout => !workout.completed && workout.status !== 'skipped');
         },
+        nextUpQueue() {
+            const queue = [];
+            const morning = this.pendingTraining.find(w => w.slot === 'morning-water' || w.slot === 'first-spring');
+            const creatine = this.pendingTraining.find(w => w.slot === 'creatine');
+            const sessions = this.pendingTraining.filter(w =>
+                w.kind !== 'reminder' && w.kind !== 'recovery'
+            );
+
+            if (morning) {
+                queue.push({
+                    kind: 'reminder',
+                    slot: morning.slot,
+                    label: 'Morning hydration',
+                    title: 'Drink salt water',
+                    actionLabel: 'Done',
+                    exercises: [],
+                    workout: morning,
+                });
+            }
+            for (const w of sessions) {
+                const exercises = this.workoutExercises(w);
+                const headline = (w.title || 'Workout').split('·')[0].trim();
+                queue.push({
+                    kind: 'workout',
+                    slot: w.slot,
+                    label: exercises.length ? 'Working weights' : (w.optional ? 'Optional' : 'Training'),
+                    title: headline,
+                    actionLabel: exercises.length ? 'Log workout' : 'Log',
+                    optional: Boolean(w.optional),
+                    exercises,
+                    workout: w,
+                });
+            }
+            if (creatine) {
+                queue.push({
+                    kind: 'reminder',
+                    slot: creatine.slot,
+                    label: 'With water',
+                    title: 'Drink creatine',
+                    actionLabel: 'Done',
+                    exercises: [],
+                    workout: creatine,
+                });
+            }
+            const bottleMl = this.water?.bottle_ml ?? 1500;
+            const totalMl = this.water?.total_ml ?? 0;
+            if (this.water && !this.waterAtBest && totalMl < bottleMl) {
+                queue.push({
+                    kind: 'water',
+                    slot: 'daily-water',
+                    label: `${this.waterAmount} / ${this.formatWaterAmount(bottleMl)} daily`,
+                    title: 'Drink water',
+                    actionLabel: '+' + (this.water.step_ml ?? 150) + ' mL',
+                    exercises: [],
+                    workout: null,
+                });
+            }
+            return queue;
+        },
+        nextUpItem() {
+            return this.nextUpQueue[this.previewNextTraining ? 1 : 0] || this.nextUpQueue[0] || null;
+        },
         dashboardWorkout() {
             return this.pendingTraining[this.previewNextTraining ? 1 : 0] || this.pendingTraining[0];
         },
@@ -187,7 +251,7 @@ createApp({
     },
     watch: {
         'training.day'() { this.previewNextTraining = false; },
-        'pendingTraining.length'(length) { if (length < 2) this.previewNextTraining = false; },
+        'nextUpQueue.length'(length) { if (length < 2) this.previewNextTraining = false; },
     },
     mounted() {
         window.goofyReloadTasks = () => this.refreshDashboard();
@@ -575,6 +639,140 @@ createApp({
             });
         },
 
+        exerciseSlug(name) {
+            return String(name || '')
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-|-$/g, '');
+        },
+        resolveWeightEntry(slug, name) {
+            const map = this.training?.exercise_weights || {};
+            const aliases = {
+                'incline-dumbbell-press': ['incline-db-press'],
+                'dumbbell-split-squat': ['db-split-squat'],
+                'dumbbell-romanian-deadlift': ['db-rdl'],
+                'dumbbell-bench-press': ['db-bench-press', 'bench-press'],
+                'chest-supported-dumbbell-row': ['chest-supported-db-row'],
+                'dumbbell-lateral-raise': ['db-lateral-raise'],
+                'dumbbell-biceps-curl': ['biceps-curl'],
+            };
+            const nameSlug = this.exerciseSlug(name);
+            const candidates = [slug, nameSlug, ...(aliases[slug] || []), ...(aliases[nameSlug] || [])].filter(Boolean);
+            for (const c of candidates) {
+                if (c in map) return { key: c, entry: map[c] };
+            }
+            return { key: slug || nameSlug, entry: null };
+        },
+        defaultWeightStep(key) {
+            if (/leg-press|squat|deadlift/.test(key)) return 5;
+            if (/dumbbell|db-|lateral|curl/.test(key)) return 2;
+            return 2.5;
+        },
+        workoutExercises(workout) {
+            if (!workout) return [];
+            const raw = [];
+            if (Array.isArray(workout.prescription) && workout.prescription.length) {
+                for (const m of workout.prescription) {
+                    if (m?.title) raw.push({ id: m.id, name: m.title });
+                }
+            } else if (Array.isArray(workout.steps)) {
+                for (const step of workout.steps) {
+                    if (typeof step !== 'string' || !step.includes(':')) continue;
+                    if (/^(choose one|warm up|leave about|on weighted|when you reach)/i.test(step.trim())) continue;
+                    const name = step.split(':')[0].trim();
+                    if (name) raw.push({ id: this.exerciseSlug(name), name });
+                }
+            }
+            return raw.map(item => {
+                const { key, entry } = this.resolveWeightEntry(this.exerciseSlug(item.id || item.name), item.name);
+                const weightKg = entry && entry.weight_kg !== undefined ? entry.weight_kg : null;
+                const feel = entry?.feel || null;
+                const stepKg = entry?.step_kg || this.defaultWeightStep(key);
+                const nextWeight = weightKg !== null ? Math.round((weightKg + stepKg) * 100) / 100 : null;
+                return {
+                    key,
+                    name: item.name,
+                    weight_kg: weightKg,
+                    feel,
+                    step_kg: stepKg,
+                    next_weight: nextWeight,
+                };
+            });
+        },
+        formatWeightLabel(kg) {
+            if (kg === null || kg === undefined || kg === 0) return 'BW';
+            return new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(kg) + ' kg';
+        },
+        openWeightEdit(ex) {
+            this.weightEditor = {
+                key: ex.key,
+                step_kg: ex.step_kg,
+                feel: ex.feel,
+                value: ex.weight_kg == null ? '' : String(ex.weight_kg),
+            };
+        },
+        async saveWeightEdit(ex) {
+            if (!this.weightEditor || this.weightEditor.key !== ex.key || this.weightSaving) return;
+            const raw = String(this.weightEditor.value ?? '').trim();
+            const weightKg = raw === '' ? null : Number(raw);
+            if (weightKg !== null && (!Number.isFinite(weightKg) || weightKg < 0 || weightKg > 500)) return;
+            await this.persistExerciseWeight(ex.key, weightKg, ex.feel || 'solid', ex.step_kg);
+            this.weightEditor = null;
+        },
+        async setExerciseFeel(ex, feel) {
+            if (this.weightSaving) return;
+            const nextFeel = ex.feel === feel ? null : feel;
+            await this.persistExerciseWeight(ex.key, ex.weight_kg, nextFeel, ex.step_kg);
+        },
+        async bumpExerciseWeight(ex) {
+            if (this.weightSaving || ex.weight_kg === null) return;
+            const bumped = ex.next_weight ?? Math.round((ex.weight_kg + ex.step_kg) * 100) / 100;
+            await this.persistExerciseWeight(ex.key, bumped, 'solid', ex.step_kg);
+        },
+        async persistExerciseWeight(exerciseKey, weightKg, feel, stepKg) {
+            this.weightSaving = exerciseKey;
+            try {
+                const payload = {
+                    exercise_key: exerciseKey,
+                    weight_kg: weightKg,
+                    ...(feel ? { feel } : {}),
+                    ...(stepKg ? { step_kg: stepKg } : {}),
+                };
+                const res = await this.apiCall('/api/training/weights', 'PUT', payload);
+                this.training = { ...this.training, exercise_weights: res.exercise_weights };
+            } finally {
+                this.weightSaving = null;
+            }
+        },
+        workoutLeadMove(workout) {
+            if (!workout) return { title: 'Workout', label: 'Training' };
+            if (workout.prescription?.[0]?.title) {
+                return { title: workout.prescription[0].title, label: workout.title };
+            }
+            const steps = Array.isArray(workout.steps) ? workout.steps : [];
+            const exerciseStep = steps.find(step =>
+                typeof step === 'string' &&
+                step.includes(':') &&
+                !/^choose one:/i.test(step) &&
+                !/^warm up/i.test(step)
+            );
+            if (exerciseStep) {
+                const lead = exerciseStep.split(':')[0].trim();
+                return { title: lead, label: workout.title.split('·')[0].trim() };
+            }
+            if (workout.title && workout.title.includes('·')) {
+                const parts = workout.title.split('·').map(p => p.trim()).filter(Boolean);
+                return { title: parts[0], label: parts.slice(1).join(' · ') || 'Workout' };
+            }
+            return { title: workout.title || 'Workout', label: workout.optional ? 'Optional' : 'Workout' };
+        },
+        runNextUp(item, event) {
+            if (!item) return;
+            if (item.kind === 'water') {
+                return this.drinkWater();
+            }
+            return this.changeDashboardWorkout(item.workout, 'complete', event);
+        },
         changeDashboardWorkout(workout, action, event) {
             if (workout.slot === 'creatine' && this.training.athlete_plan) {
                 this.openHealth(event);

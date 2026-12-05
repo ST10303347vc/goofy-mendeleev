@@ -63,7 +63,7 @@
             dates: shortDate.format(start) + ' – ' + shortDate.format(end),
             active: active.size, completed: total('completed'), skipped: total('skipped'),
             minutes: total('minutes'), timed: total('timed'), untimed: total('untimed'), reps, counted,
-            coverage: [...coverage].map(([key, count]) => ({ label: muscles[key], count }))
+            coverage: [...coverage].map(([key, count]) => ({ key, label: muscles[key], count }))
                 .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)),
         };
     }
@@ -73,7 +73,9 @@
             entries: { type: Array, default: () => [] },
             exercises: { type: Array, default: () => [] },
             day: { type: String, default: null },
+            selectedMuscle: { type: String, default: '' },
         },
+        emits: ['select-muscle'],
         data() {
             return { period: 7, metric: 'activity' };
         },
@@ -169,14 +171,18 @@
                                 <dd class="health-trends__hint">{{ summary.counted ? 'Across ' + quantity(summary.counted, 'activity', 'activities') : 'No reps recorded' }}</dd>
                             </div>
                         </dl>
-                        <details class="health-trends__coverage">
+                        <details class="health-trends__coverage" open>
                             <summary>
                                 <span>Muscle coverage</span>
                                 <span>{{ quantity(summary.coverage.length, 'group', 'groups') }} <i class="ph-light ph-caret-down" aria-hidden="true"></i></span>
                             </summary>
                             <p v-if="summary.coverage.length">Completed activities per muscle group</p>
                             <ul v-if="summary.coverage.length">
-                                <li v-for="group in summary.coverage" :key="group.label">{{ group.label }} <b>{{ group.count }}</b></li>
+                                <li v-for="group in summary.coverage" :key="group.key">
+                                    <button type="button" class="health-trends__muscle-pill"
+                                        :aria-pressed="selectedMuscle === group.key"
+                                        @click="$emit('select-muscle', group.key)">{{ group.label }} <b>{{ group.count }}</b></button>
+                                </li>
                             </ul>
                             <p v-else>No completed activity has a recorded muscle group in this period.</p>
                         </details>

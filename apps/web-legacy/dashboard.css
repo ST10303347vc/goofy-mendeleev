@@ -37,17 +37,19 @@
 
 .dashboard-bottom {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(15rem, min(28vw, 27rem)) clamp(2.5rem, 3.2vw, 3.2rem);
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, min(36vw, 31rem)) clamp(2.5rem, 3.2vw, 3.2rem);
     gap: clamp(.7rem, 1.25vw, 1.25rem);
 }
 :root[data-desktop="windows"] .dashboard-bottom { gap: 10px; }
 .dashboard-bottom > .water-panel { margin-bottom: 3.5rem; }
 .training-panel {
     min-width: 0;
+    min-height: 0;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
-    padding: clamp(.9rem, 1.7vw, 1.5rem);
-    gap: .65rem;
+    padding: clamp(.8rem, 1.4vw, 1.2rem);
+    gap: .55rem;
 }
 .training-open { position: absolute; inset: 0; z-index: 1; }
 .training-open:focus-visible {
@@ -59,18 +61,111 @@
     justify-content: space-between;
     align-items: baseline;
     gap: .5rem;
+    flex-shrink: 0;
 }
 .training-panel header span { font: 500 .72rem 'JetBrains Mono', monospace; color: var(--text-muted); }
-.training-focus { flex: 1; display: grid; align-content: center; gap: .85rem; }
+.training-focus { flex: 1 1 0; min-height: 0; display: grid; align-content: center; gap: .7rem; }
+.training-focus.has-list {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+}
+.training-focus-head { flex-shrink: 0; }
 .training-focus h3 {
-    font-size: clamp(1rem, 2vw, 1.5rem);
-    line-height: 1.16;
-    font-weight: 500;
+    font-size: clamp(.98rem, 1.65vw, 1.25rem);
+    line-height: 1.15;
+    font-weight: 550;
     overflow-wrap: anywhere;
 }
-.training-focus p { color: var(--text-muted); font-size: .78rem; }
-.training-caption { margin-bottom: .25rem; }
-.training-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.training-focus p { color: var(--text-muted); font-size: .74rem; }
+.training-caption { margin-bottom: .15rem; }
+.training-exercises {
+    position: relative;
+    z-index: 2;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+}
+.training-ex-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 0;
+    font-size: 11px;
+}
+.training-ex-row + .training-ex-row {
+    border-top: 1px solid var(--line);
+}
+.training-ex-name {
+    flex: 1 1 0;
+    min-width: 0;
+    font-weight: 500;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.training-ex-weight {
+    flex-shrink: 0;
+    padding: 2px 6px;
+    border: 1px solid var(--line);
+    font: 600 10px/1.3 'JetBrains Mono', monospace;
+    color: var(--text-main);
+    white-space: nowrap;
+}
+.training-ex-weight:hover { border-color: var(--line-hover); }
+.training-ex-edit {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex-shrink: 0;
+}
+.training-ex-edit input {
+    width: 54px;
+    height: 22px;
+    padding: 0 4px;
+    border: 1px solid var(--line-hover);
+    background: var(--bg);
+    color: var(--text-main);
+    font: 10px 'JetBrains Mono', monospace;
+}
+.training-ex-edit button {
+    height: 22px;
+    padding: 0 5px;
+    border: 1px solid var(--line);
+    font-size: 10px;
+}
+.training-ex-feel {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+}
+.training-ex-feel button {
+    padding: 2px 5px;
+    border: 1px solid var(--line);
+    font: 500 9.5px/1.3 'JetBrains Mono', monospace;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+.training-ex-feel button[aria-pressed="true"] {
+    background: var(--text-main);
+    color: var(--bg);
+    border-color: var(--text-main);
+}
+.training-ex-feel button.training-ex-bump {
+    color: rgb(var(--indigo-rgb));
+    border-color: rgb(var(--indigo-rgb) / .45);
+    background: rgb(var(--indigo-rgb) / .08);
+    font-weight: 600;
+}
+.training-actions { display: flex; flex-wrap: wrap; gap: .5rem; flex-shrink: 0; }
 .training-actions button, .mission-menu button {
     position: relative;
     display: inline-flex;

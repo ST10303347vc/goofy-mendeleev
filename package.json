@@ -7,14 +7,17 @@
     "apps/*"
   ],
   "scripts": {
-    "build": "npm --workspace=@goofy/core run build && npm --workspace=@goofy/db run build && npm --workspace=@goofy/agent run build && npm --workspace=@goofy/importer run build && npm --workspace=@goofy/api run build",
+    "build:prod": "npm --workspace=@goofy/core run build && npm --workspace=@goofy/db run build && npm --workspace=@goofy/agent run build && npm --workspace=@goofy/importer run build && npm --workspace=@goofy/api run build",
+    "build": "npm run build:prod",
     "typecheck": "tsc -b packages/core packages/db packages/agent packages/importer apps/api",
     "test": "vitest run",
     "dev": "tsx watch apps/api/src/index.ts",
     "start": "node apps/api/dist/index.js",
     "worker": "node apps/api/dist/worker.js",
     "db:migrate": "node packages/db/dist/cli-migrate.js",
-    "import:legacy": "node packages/importer/dist/cli.js"
+    "import:legacy": "node packages/importer/dist/cli.js",
+    "seed:demo": "node apps/api/dist/seed-demo.js",
+    "seed:demo:reset": "node apps/api/dist/seed-demo.js --reset"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",

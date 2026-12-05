@@ -21,6 +21,29 @@ Double-click **`Launch Goofy Prod.cmd`**, or run in PowerShell:
 .\run-local.ps1
 ```
 
+
+### Run on macOS
+
+Install the native macOS desktop app (`~/Applications/Goofy Mendeleev.app`, powered by Node 22 + PGlite):
+
+```sh
+./install-mac.sh
+open -a "Goofy Mendeleev"
+```
+
+Or run the local CLI server + browser directly:
+
+```sh
+./run-local.sh
+```
+
+To populate sample year-to-date training, muscle recovery, bodyweight, and hydration data (refuses to overwrite non-empty data unless `--reset` is passed):
+
+```sh
+npm run build
+npm run seed:demo
+```
+
 ### Import your existing local SQLite data (read-only copy)
 
 To copy your existing tasks, habits, water logs, races, training history, bodyweight logs, and points from `%LOCALAPPDATA%\Goofy Mendeleev\tracker.db`:

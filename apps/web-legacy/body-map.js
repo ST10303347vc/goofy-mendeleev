@@ -33,6 +33,7 @@
         name: 'Front',
         head,
         muscles: {
+            back: `M71.5 43.8 Q68.2 48.2 54.2 53.6 Q60.8 55.4 68.5 53.8 Q71.8 51.5 72.4 45.8Z`,
             shoulders: `M51.9 54.7 C44.6 55.6 40.3 60.6 38.9 67.9
                 Q37.8 73.5 38.7 78.3 Q43.8 76.2 47.9 71.4 Q51.7 66.4 56.2 63.8 Q57.1 58.8 51.9 54.7Z`,
             chest: `M55.8 58.5 Q65.6 53.8 77.8 59.8 Q79.1 66.8 78.5 75.2
@@ -55,6 +56,8 @@
                 Q68.6 179.8 63.4 163.8Z
                 M73.2 187.7 Q73.7 200.4 71.1 212.9 Q70.3 217.6 65.3 220.9
                 Q62.8 218.2 64.4 213.2 Q66.9 204.3 73.2 187.7Z`,
+            calves: `M56.2 237.5 Q59.2 248 60.4 264 L60.8 285 Q57.8 276 55.8 261 Q54.2 249 56.2 237.5Z
+                M69.6 237.2 Q71.4 248.5 70.6 260.5 Q69.2 271.5 66.2 281 L65.8 266 Q67.6 251 67.8 238Z`,
         },
         fibers: `M58.6 61.3 Q63.6 64.8 73.7 65.7 M54.4 71.1 Q63.5 75.5 74.8 74.4
             M43.2 72.3 Q44.8 65.8 49.5 61.6 M44.4 83 Q43.2 94.2 37.8 102.4
@@ -193,10 +196,339 @@
         return result;
     }
 
+    function muscleReport(muscleKey, dayEntries, history, catalog, anchorDay, preview = [], previewTitle = '') {
+        if (!muscleKey || !labels[muscleKey]) return null;
+        const dayMs = 86400000;
+        const catalogMap = catalog instanceof Map
+            ? catalog
+            : new Map((catalog || []).map(move => [move.id, move]));
+        const todayEvidence = muscleEvidence(dayEntries || [], catalogMap)[muscleKey] || [];
+        const states = new Set(todayEvidence.map(record => record.state));
+        let todayState = 'unmarked';
+        if (states.has('partial') || (states.has('worked') && states.has('unlogged'))) todayState = 'partial';
+        else if (states.has('worked')) todayState = 'worked';
+        else if (states.has('planned')) todayState = 'planned';
+        else if (states.has('skipped')) todayState = 'skipped';
+        else if (states.has('unlogged')) todayState = 'unlogged';
+        else if (preview.includes(muscleKey)) todayState = 'preview';
+
+        const anchorMs = Date.parse((anchorDay || '') + 'T00:00:00Z');
+        const hasAnchor = Number.isFinite(anchorMs);
+        const start28Ms = hasAnchor ? anchorMs - 27 * dayMs : -Infinity;
+        const start7Ms = hasAnchor ? anchorMs - 6 * dayMs : -Infinity;
+
+        const days28 = new Set();
+        const days7 = new Set();
+        let sets28 = 0;
+        let sets7 = 0;
+        let lastDay = null;
+        const recent = [];
+
+        const weeklyBuckets = Array.from({ length: 4 }, (_, idx) => ({
+            label: idx === 3 ? 'Now' : 'W-' + (3 - idx),
+            days: new Set(),
+            sets: 0,
+        }));
+
+        const completedHistory = (history || [])
+            .filter(entry => entry.status === 'completed' && (!anchorDay || entry.day <= anchorDay))
+            .slice()
+            .sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0));
+
+        for (const entry of completedHistory) {
+            const entryMs = Date.parse((entry.day || '') + 'T00:00:00Z');
+            if (!Number.isFinite(entryMs) || entryMs < start28Ms) continue;
+            const records = (muscleEvidence([entry], catalogMap)[muscleKey] || []).filter(r => r.state === 'worked');
+            if (!records.length) continue;
+
+            days28.add(entry.day);
+            if (!lastDay || entry.day > lastDay) lastDay = entry.day;
+            const in7 = entryMs >= start7Ms;
+            if (in7) days7.add(entry.day);
+
+            const weekIdx = hasAnchor
+                ? Math.min(3, Math.max(0, Math.floor((entryMs - start28Ms) / (7 * dayMs))))
+                : 3;
+            weeklyBuckets[weekIdx].days.add(entry.day);
+
+            for (const rec of records) {
+                const w = rec.working || 0;
+                sets28 += w;
+                if (in7) sets7 += w;
+                weeklyBuckets[weekIdx].sets += w;
+                if (recent.length < 3) {
+                    recent.push({
+                        day: entry.day,
+                        date: dateLabel(entry.day),
+                        title: rec.title,
+                        session: rec.session && rec.session !== rec.title ? rec.session : '',
+                        detail: rec.detail,
+                    });
+                }
+            }
+        }
+
+        const sessions28 = days28.size;
+        const sessions7 = days7.size;
+        const daysSince = lastDay && hasAnchor
+            ? Math.max(0, Math.round((anchorMs - Date.parse(lastDay + 'T00:00:00Z')) / dayMs))
+            : null;
+        const lastLabel = daysSince === null
+            ? 'None in 28d'
+            : daysSince === 0 ? 'Today'
+            : daysSince === 1 ? 'Yesterday'
+            : daysSince + 'd ago';
+
+        const scored = weeklyBuckets.map(bucket => {
+            const sessions = bucket.days.size;
+            const score = bucket.sets > 0 ? bucket.sets : sessions * 3;
+            return {
+                label: bucket.label,
+                sessions,
+                sets: bucket.sets,
+                score,
+                display: bucket.sets > 0 ? bucket.sets + 's' : sessions > 0 ? sessions + 'x' : '0',
+            };
+        });
+        const maxScore = Math.max(1, ...scored.map(w => w.score));
+        const weekly = scored.map(w => ({
+            ...w,
+            pct: w.score > 0 ? Math.max(18, Math.round((w.score / maxScore) * 100)) : 0,
+        }));
+
+        let statusKey = 'low';
+        let statusLabel = 'Needs focus';
+        if (sessions7 >= 2 || (daysSince !== null && daysSince <= 2 && sets7 >= 6) || sessions28 >= 7) {
+            statusKey = 'strong';
+            statusLabel = 'Strong pace';
+        } else if (sessions7 >= 1 || (daysSince !== null && daysSince <= 4 && sessions28 >= 3)) {
+            statusKey = 'good';
+            statusLabel = 'On track';
+        } else if ((daysSince !== null && daysSince >= 5 && daysSince <= 10) || (sessions28 >= 1 && sessions7 === 0)) {
+            statusKey = 'due';
+            statusLabel = 'Due soon';
+        }
+
+        let statusNote;
+        if (todayState === 'worked') {
+            statusNote = 'Worked today · ' + sessions7 + ' ' + (sessions7 === 1 ? 'session' : 'sessions') +
+                (sets7 ? ' · ' + sets7 + ' working ' + pluralSets(sets7) : '') + ' in 7d';
+        } else if (todayState === 'planned') {
+            statusNote = 'Planned today · last trained ' + (daysSince === null ? 'none in 28d' : lastLabel.toLowerCase());
+        } else if (daysSince !== null) {
+            statusNote = 'Last trained ' + lastLabel.toLowerCase() + ' · ' + sessions28 + ' ' +
+                (sessions28 === 1 ? 'session' : 'sessions') + ' in 28d';
+        } else {
+            statusNote = 'No completed work recorded in the last 28 days.';
+        }
+
+        return {
+            key: muscleKey,
+            label: labels[muscleKey],
+            todayState,
+            todayRecords: todayEvidence,
+            previewTitle: preview.includes(muscleKey) ? (previewTitle || 'Activity preview') : '',
+            lastDay,
+            lastLabel,
+            daysSince,
+            sessions7,
+            sessions28,
+            sets7,
+            sets28,
+            weekly,
+            recent,
+            status: { key: statusKey, label: statusLabel, note: statusNote },
+        };
+    }
+
+    // Evidence-based baseline recovery windows (hours) scaled by compound vs isolation/endurance role.
+    const RECOVERY_HOURS = {
+        quads: 72,
+        hamstrings: 72,
+        glutes: 72,
+        back: 72,
+        chest: 60,
+        shoulders: 48,
+        triceps: 48,
+        biceps: 48,
+        core: 36,
+        calves: 36,
+        forearms: 36,
+    };
+
+    function entryTimestampMs(entry) {
+        if (entry.completed_at) {
+            const parsed = Date.parse(entry.completed_at);
+            if (Number.isFinite(parsed)) return parsed;
+        }
+        const dayMs = Date.parse((entry.day || '') + 'T12:00:00Z');
+        return Number.isFinite(dayMs) ? dayMs : NaN;
+    }
+
+    function recoverySnapshot(history, catalog, anchorDay, todayIso, nowMs = Date.now()) {
+        const hourMs = 3600000;
+        const dayMs = 86400000;
+        const catalogMap = catalog instanceof Map
+            ? catalog
+            : new Map((catalog || []).map(move => [move.id, move]));
+
+        const useNow = Boolean(anchorDay && todayIso && anchorDay === todayIso);
+        const evalMs = useNow
+            ? nowMs
+            : (Date.parse((anchorDay || todayIso || '') + 'T18:00:00Z') || nowMs);
+        const anchorDateMs = Date.parse((anchorDay || todayIso || '') + 'T00:00:00Z');
+        const start28Ms = Number.isFinite(anchorDateMs) ? anchorDateMs - 27 * dayMs : -Infinity;
+        const start7Ms = Number.isFinite(anchorDateMs) ? anchorDateMs - 6 * dayMs : -Infinity;
+
+        const completed = (history || [])
+            .filter(entry => entry.status === 'completed')
+            .map(entry => ({ entry, ts: entryTimestampMs(entry) }))
+            .filter(item => Number.isFinite(item.ts) && item.ts <= evalMs)
+            .sort((a, b) => b.ts - a.ts);
+
+        const out = {};
+        for (const key of Object.keys(labels)) {
+            const baseHours = RECOVERY_HOURS[key] || 48;
+            let latestTs = null;
+            let lastSession = null;
+            let recentSetsNearLatest = 0;
+            let maxMinutesNearLatest = 0;
+            const days28 = new Set();
+            const days7 = new Set();
+            let sets28 = 0;
+            let sets7 = 0;
+            const recent = [];
+
+            for (const { entry, ts } of completed) {
+                const records = (muscleEvidence([entry], catalogMap)[key] || []).filter(r => r.state === 'worked');
+                if (!records.length) continue;
+
+                if (latestTs === null) {
+                    latestTs = ts;
+                    lastSession = {
+                        day: entry.day,
+                        date: dateLabel(entry.day),
+                        title: records[0].title || entry.title,
+                        detail: records[0].detail,
+                    };
+                }
+                if (latestTs - ts <= 24 * hourMs) {
+                    for (const rec of records) recentSetsNearLatest += (rec.working || 0);
+                    if (Number.isFinite(entry.minutes) && entry.minutes > maxMinutesNearLatest) {
+                        maxMinutesNearLatest = entry.minutes;
+                    }
+                }
+
+                const dMs = Date.parse((entry.day || '') + 'T00:00:00Z');
+                if (Number.isFinite(dMs) && dMs >= start28Ms) {
+                    days28.add(entry.day);
+                    const in7 = dMs >= start7Ms;
+                    if (in7) days7.add(entry.day);
+                    for (const rec of records) {
+                        const w = rec.working || 0;
+                        sets28 += w;
+                        if (in7) sets7 += w;
+                        if (recent.length < 4) {
+                            recent.push({
+                                day: entry.day,
+                                date: dateLabel(entry.day),
+                                title: rec.title,
+                                session: rec.session && rec.session !== rec.title ? rec.session : '',
+                                detail: rec.detail,
+                            });
+                        }
+                    }
+                }
+            }
+
+            let scale = 1.0;
+            if (recentSetsNearLatest >= 6 || maxMinutesNearLatest >= 55) scale = 1.2;
+            else if (recentSetsNearLatest > 0 && recentSetsNearLatest <= 2 && maxMinutesNearLatest < 35) scale = 0.75;
+            const targetHours = Math.min(84, Math.round(baseHours * scale));
+
+            if (latestTs === null) {
+                out[key] = {
+                    key,
+                    label: labels[key],
+                    color: 'green',
+                    state: 'ready',
+                    stateLabel: 'Good to go',
+                    percent: 100,
+                    hoursSince: null,
+                    hoursRemaining: 0,
+                    targetHours,
+                    timeAgoLabel: 'Never logged',
+                    etaLabel: 'Ready to train',
+                    lastSession: null,
+                    sessions7: 0,
+                    sessions28: 0,
+                    sets7: 0,
+                    sets28: 0,
+                    recent: [],
+                };
+                continue;
+            }
+
+            const hoursSince = Math.max(0, (evalMs - latestTs) / hourMs);
+            const hoursRemaining = Math.max(0, Math.ceil(targetHours - hoursSince));
+            const percent = Math.min(100, Math.max(0, Math.round((hoursSince / targetHours) * 100)));
+
+            let color = 'green';
+            let state = 'ready';
+            let stateLabel = 'Good to go';
+            if (hoursSince < targetHours * 0.5) {
+                color = 'red';
+                state = 'fatigued';
+                stateLabel = 'Needs rest';
+            } else if (hoursSince < targetHours) {
+                color = 'orange';
+                state = 'recovering';
+                stateLabel = 'Recovering';
+            }
+
+            const wholeHours = Math.floor(hoursSince);
+            const timeAgoLabel = wholeHours < 1 ? 'Just trained'
+                : wholeHours < 24 ? wholeHours + 'h ago'
+                : Math.round(hoursSince / 24) === 1 ? '1d ago'
+                : Math.round(hoursSince / 24) + 'd ago';
+
+            const etaLabel = color === 'green'
+                ? 'Ready to train'
+                : hoursRemaining < 24
+                    ? '~' + hoursRemaining + 'h left'
+                    : '~' + (Math.round(hoursRemaining / 12) / 2) + 'd left';
+
+            out[key] = {
+                key,
+                label: labels[key],
+                color,
+                state,
+                stateLabel,
+                percent,
+                hoursSince: Math.round(hoursSince),
+                hoursRemaining,
+                targetHours,
+                timeAgoLabel,
+                etaLabel,
+                lastSession,
+                sessions7: days7.size,
+                sessions28: days28.size,
+                sets7,
+                sets28,
+                recent,
+            };
+        }
+        return out;
+    }
+
     let nextMapId = 0;
     window.HealthBodyMap = {
         name: 'HealthBodyMap',
         muscleLabels: Object.freeze(labels),
+        recoveryHours: Object.freeze(RECOVERY_HOURS),
+        muscleEvidence,
+        muscleReport,
+        recoverySnapshot,
         trainedGroups(entry, catalog) {
             return Object.entries(muscleEvidence([entry], catalog))
                 .filter(([, records]) => records.some(record => record.state === 'worked'))
@@ -209,18 +541,50 @@
             previewTitle: String,
             entries: Array,
             day: String,
+            today: { type: String, default: '' },
             history: { type: Array, default: () => [] },
             exercises: { type: Array, default: () => [] },
+            recoveryMode: { type: Boolean, default: true },
+            hoveredMuscle: { type: String, default: undefined },
+            selectedMuscle: { type: String, default: undefined },
+            hideInlineDetail: { type: Boolean, default: false },
+            hideInspector: { type: Boolean, default: false },
+            detailId: { type: String, default: '' },
         },
+        emits: ['update:selected-muscle', 'update:hovered-muscle'],
         data() {
-            return { mapId: 'muscle-atlas-' + ++nextMapId, selected: '' };
+            return { mapId: 'muscle-atlas-' + ++nextMapId, selected: '', localHovered: '' };
         },
         computed: {
+            activePinned: {
+                get() {
+                    return this.selectedMuscle !== undefined ? this.selectedMuscle : this.selected;
+                },
+                set(val) {
+                    this.selected = val;
+                    this.$emit('update:selected-muscle', val);
+                },
+            },
+            activeHovered: {
+                get() {
+                    return this.hoveredMuscle !== undefined ? this.hoveredMuscle : this.localHovered;
+                },
+                set(val) {
+                    this.localHovered = val;
+                    this.$emit('update:hovered-muscle', val);
+                },
+            },
+            activeSelected() {
+                return this.activeHovered || this.activePinned;
+            },
             views() { return [front, back]; },
             halfOutline() { return halfOutline; },
             labels() { return labels; },
             catalog() { return new Map(this.exercises.map(move => [move.id, move])); },
             evidence() { return muscleEvidence(this.entries || [], this.catalog); },
+            recoveryMap() {
+                return recoverySnapshot(this.history, this.catalog, this.day || this.today, this.today || this.day);
+            },
             groups() {
                 const groups = Object.fromEntries(['worked', 'skipped', 'planned', 'partial', 'unlogged'].map(key => [key, []]));
                 for (const [muscle, records] of Object.entries(this.evidence)) {
@@ -234,7 +598,7 @@
                 }
                 return groups;
             },
-            records() { return this.evidence[this.selected] || []; },
+            records() { return this.evidence[this.activeSelected] || []; },
             selectionCount() {
                 const totals = { working: 0, 'warm-up': 0, practice: 0, power: 0 };
                 for (const record of this.records) {
@@ -256,17 +620,42 @@
                 }
                 const record = this.records[0];
                 if (record) return record.title + ' · ' + record.detail;
-                if (this.preview.includes(this.selected)) return (this.previewTitle || 'Activity preview') + ' · Preview target';
-                return this.entries ? 'No matching activity in this view.' : this.muscleLabel(this.selected);
+                if (this.preview.includes(this.activeSelected)) return (this.previewTitle || 'Activity preview') + ' · Preview target';
+                return this.entries ? 'No matching activity in this view.' : this.muscleLabel(this.activeSelected);
             },
             previousWork() {
-                if (!this.selected || !this.day) return [];
+                if (!this.activeSelected || !this.day) return [];
                 const past = this.history.filter(entry => entry.day < this.day && entry.status === 'completed' && entry.tracking?.sets?.length);
-                const records = muscleEvidence(past, this.catalog)[this.selected].filter(record => record.working);
+                const records = muscleEvidence(past, this.catalog)[this.activeSelected].filter(record => record.working);
                 const days = new Set([...new Set(records.map(record => record.day))].sort().reverse().slice(0, 3));
                 return [...days].map(day => ({ day, records: records.filter(record => record.day === day) }));
             },
             legend() {
+                if (this.recoveryMode) {
+                    const red = [];
+                    const orange = [];
+                    const green = [];
+                    for (const key of Object.keys(labels)) {
+                        const color = this.recoveryMap[key]?.color || 'green';
+                        if (color === 'red') red.push(key);
+                        else if (color === 'orange') orange.push(key);
+                        else green.push(key);
+                    }
+                    const items = [
+                        { key: 'red', name: 'Needs rest', count: red.length, muscles: red.map(k => labels[k]).join(', ') || 'None' },
+                        { key: 'orange', name: 'Recovering', count: orange.length, muscles: orange.map(k => labels[k]).join(', ') || 'None' },
+                        { key: 'green', name: 'Good to go', count: green.length, muscles: green.map(k => labels[k]).join(', ') || 'None' },
+                    ];
+                    if (this.groups.planned.length) {
+                        items.push({
+                            key: 'planned',
+                            name: 'Planned',
+                            count: this.groups.planned.length,
+                            muscles: Object.keys(labels).filter(k => this.groups.planned.includes(k)).map(k => labels[k]).join(', '),
+                        });
+                    }
+                    return items;
+                }
                 return [
                     { key: 'worked', name: 'Trained', groups: this.groups.worked },
                     { key: 'skipped', name: 'Skipped', groups: this.groups.skipped },
@@ -283,8 +672,14 @@
         methods: {
             dateLabel,
             pluralSets,
+            onHover(key) {
+                this.activeHovered = key;
+            },
+            onLeave(key) {
+                if (this.activeHovered === key) this.activeHovered = '';
+            },
             inspect(key) {
-                this.selected = this.selected === key ? '' : key;
+                this.activePinned = this.activePinned === key ? '' : key;
                 this.$nextTick(() => {
                     const header = this.$refs.evidenceHeading;
                     if (header && matchMedia('(max-width: 740px)').matches &&
@@ -294,21 +689,44 @@
                 });
             },
             clearSelection(event) {
-                if (!this.selected) return;
-                this.selected = '';
-                event.preventDefault();
-                event.stopPropagation();
+                if (this.activeHovered) this.activeHovered = '';
+                if (!this.activePinned) return;
+                this.activePinned = '';
+                if (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+            },
+            muscleClasses(key) {
+                if (this.recoveryMode) {
+                    const color = this.recoveryMap[key]?.color || 'green';
+                    return {
+                        ['atlas-rec-' + color]: true,
+                        'atlas-is-active': this.activeSelected === key,
+                        'atlas-is-planned': this.groups.planned.includes(key),
+                    };
+                }
+                return {
+                    'atlas-is-worked': this.groups.worked.includes(key),
+                    'atlas-is-planned': this.groups.planned.includes(key),
+                    'atlas-is-skipped': this.groups.skipped.includes(key),
+                    'atlas-is-active': this.activeSelected === key,
+                };
             },
             isOutlined(key) {
-                return this.preview.includes(key) || this.groups.planned.includes(key) || this.groups.unlogged.includes(key);
+                return this.preview.includes(key) || this.groups.planned.includes(key) || (!this.recoveryMode && this.groups.unlogged.includes(key));
             },
             muscleLabel(key) {
-                const status = this.legend.filter(item => item.groups.includes(key)).map(item => item.name);
+                if (this.recoveryMode) {
+                    const info = this.recoveryMap[key];
+                    return labels[key] + ' · ' + (info ? info.stateLabel + ' (' + info.percent + '%)' : 'Good to go');
+                }
+                const status = this.legend.filter(item => item.groups && item.groups.includes(key)).map(item => item.name);
                 return labels[key] + ' · ' + (status.join(', ') || 'Unmarked');
             },
         },
         template: `
-            <div class="muscle-atlas">
+            <div class="muscle-atlas" @click="clearSelection($event)">
                 <div class="atlas-plate">
                     <figure v-for="view in views" :key="view.name" class="atlas-projection">
                         <svg viewBox="0 0 160 324" class="atlas-figure" role="group" :aria-label="view.name + ' muscle map'">
@@ -317,10 +735,10 @@
                                          patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
                                     <path d="M0 0V4.6" class="atlas-hatch-line"/>
                                 </pattern>
-                                <mask v-if="view.muscles[selected]" :id="mapId + '-' + view.name + '-selection-mask'"
+                                <mask v-if="view.muscles[activeSelected]" :id="mapId + '-' + view.name + '-selection-mask'"
                                       maskUnits="userSpaceOnUse" x="0" y="0" width="160" height="324">
                                     <rect width="160" height="324" fill="white"/>
-                                    <path v-for="side in [0, 1]" :key="side" :d="view.muscles[selected]" fill="black"
+                                    <path v-for="side in [0, 1]" :key="side" :d="view.muscles[activeSelected]" fill="black"
                                           stroke="black" stroke-width="2" :transform="side ? 'translate(160) scale(-1 1)' : ''"/>
                                 </mask>
                             </defs>
@@ -331,29 +749,31 @@
                                 </g>
                                 <path :d="view.head" class="atlas-head"/>
                                 <g v-for="(shape, key) in view.muscles" :key="key" class="atlas-region"
-                                    role="button" tabindex="0" :aria-label="muscleLabel(key)" :aria-pressed="selected === key"
-                                    :aria-controls="mapId + '-detail'" :data-muscle="key" @click="inspect(key)"
+                                    role="button" tabindex="0" :aria-label="muscleLabel(key)" :aria-pressed="activePinned === key"
+                                    :aria-controls="detailId || (mapId + '-detail')" :data-muscle="key"
+                                    @mouseenter="onHover(key)" @mouseleave="onLeave(key)"
+                                    @focus="onHover(key)" @blur="onLeave(key)"
+                                    @click.stop="inspect(key)"
                                     @keydown.enter.prevent="inspect(key)" @keydown.space.prevent="inspect(key)"
                                     @keydown.esc="clearSelection">
                                     <title>{{ muscleLabel(key) }}</title>
                                     <g v-for="side in [0, 1]" :key="side" :transform="side ? 'translate(160) scale(-1 1)' : ''">
-                                        <path :d="shape" class="atlas-muscle"
-                                              :class="{ 'atlas-is-worked': groups.worked.includes(key), 'atlas-is-planned': groups.planned.includes(key), 'atlas-is-skipped': groups.skipped.includes(key) }"/>
-                                        <path v-if="groups.skipped.includes(key)" :d="shape" class="atlas-skipped-hatch" :fill="'url(#' + mapId + '-' + view.name + '-hatch)'"/>
+                                        <path :d="shape" class="atlas-muscle" :class="muscleClasses(key)"/>
+                                        <path v-if="!recoveryMode && groups.skipped.includes(key)" :d="shape" class="atlas-skipped-hatch" :fill="'url(#' + mapId + '-' + view.name + '-hatch)'"/>
                                         <path v-if="isOutlined(key)" :d="shape" class="atlas-preview-outline"
                                               :class="{ 'atlas-planned-outline': groups.planned.includes(key),
-                                                        'atlas-unlogged-outline': groups.unlogged.includes(key) && !groups.planned.includes(key) && !preview.includes(key) }"/>
-                                        <path v-if="groups.partial.includes(key)" :d="shape" class="atlas-partial-outline"/>
+                                                        'atlas-unlogged-outline': !recoveryMode && groups.unlogged.includes(key) && !groups.planned.includes(key) && !preview.includes(key) }"/>
+                                        <path v-if="!recoveryMode && groups.partial.includes(key)" :d="shape" class="atlas-partial-outline"/>
                                     </g>
                                 </g>
                                 <path v-for="side in [0, 1]" :key="'fibers' + side" :d="view.fibers" class="atlas-fibers"
                                       :transform="side ? 'translate(160) scale(-1 1)' : ''"/>
                                 <path v-for="side in [0, 1]" :key="'lines' + side" :d="view.lines" class="atlas-detail"
                                       :transform="side ? 'translate(160) scale(-1 1)' : ''"/>
-                                <g v-if="view.muscles[selected]" aria-hidden="true" pointer-events="none"
+                                <g v-if="view.muscles[activeSelected]" aria-hidden="true" pointer-events="none"
                                    :mask="'url(#' + mapId + '-' + view.name + '-selection-mask)'">
-                                    <path v-for="side in [0, 1]" :key="side" :d="view.muscles[selected]"
-                                          fill="none" class="atlas-selected-outline" :data-selected-muscle="selected"
+                                    <path v-for="side in [0, 1]" :key="side" :d="view.muscles[activeSelected]"
+                                          fill="none" class="atlas-selected-outline" :data-selected-muscle="activeSelected"
                                           :transform="side ? 'translate(160) scale(-1 1)' : ''"/>
                                 </g>
                             </g>
@@ -361,21 +781,30 @@
                         <figcaption>{{ view.name }}</figcaption>
                     </figure>
                 </div>
-                <div :id="mapId + '-detail'">
-                    <section v-if="selected" :key="selected" class="atlas-evidence atlas-selection-summary">
+                <div v-if="!hideInlineDetail" :id="mapId + '-detail'">
+                    <section v-if="activeSelected" :key="activeSelected" class="atlas-evidence atlas-selection-summary">
                       <div aria-live="polite" aria-atomic="true">
-                        <header ref="evidenceHeading"><h3>{{ labels[selected] }}</h3><time v-if="day" :datetime="day">{{ dateLabel(day) }}</time></header>
-                        <p v-if="entries" class="atlas-evidence-count">{{ selectionCount }}</p>
+                        <header ref="evidenceHeading">
+                          <h3>{{ labels[activeSelected] }}</h3>
+                          <div class="atlas-evidence-head-actions">
+                            <time v-if="day" :datetime="day">{{ dateLabel(day) }}</time>
+                            <button type="button" class="atlas-close" aria-label="Clear selected muscle" @click.stop="clearSelection($event)"><i class="ph-light ph-x" aria-hidden="true"></i></button>
+                          </div>
+                        </header>
+                        <p v-if="recoveryMode && recoveryMap[activeSelected]" class="atlas-evidence-count">
+                          {{ recoveryMap[activeSelected].stateLabel }} · {{ recoveryMap[activeSelected].percent }}% · {{ recoveryMap[activeSelected].etaLabel }}
+                        </p>
+                        <p v-else-if="entries" class="atlas-evidence-count">{{ selectionCount }}</p>
                         <p class="atlas-evidence-sources">{{ selectionSource }}</p>
                       </div>
-                      <details v-if="records.length || preview.includes(selected)" class="atlas-session-detail">
+                      <details v-if="records.length || preview.includes(activeSelected)" class="atlas-session-detail">
                         <summary>Session evidence</summary>
                         <ul>
                             <li v-for="(record, index) in records" :key="index">
                                 <span>{{ record.title }}<small v-if="record.session && record.session !== record.title"> · {{ record.session }}</small></span>
                                 <span>{{ record.detail }}</span>
                             </li>
-                            <li v-if="preview.includes(selected) && !groups.planned.includes(selected)">
+                            <li v-if="preview.includes(activeSelected) && !groups.planned.includes(activeSelected)">
                                 <span>{{ previewTitle || 'Activity preview' }}</span><span>Preview target</span>
                             </li>
                         </ul>
@@ -394,12 +823,12 @@
                 <dl class="atlas-legend">
                     <div v-for="item in legend" :key="item.key" class="atlas-legend-row">
                         <dt><i class="atlas-swatch" :class="'atlas-swatch-' + item.key" aria-hidden="true"></i>{{ item.name }}</dt>
-                        <dd>{{ item.muscles || 'None' }}</dd>
+                        <dd>{{ recoveryMode ? item.count + ' groups' : (item.muscles || 'None') }}</dd>
                     </div>
                 </dl>
-                <div class="atlas-inspector">
-                    <label>Tap or select a muscle
-                        <select v-model="selected" :aria-controls="mapId + '-detail'"><option value="">Choose a muscle</option>
+                <div v-if="!hideInspector" class="atlas-inspector" @click.stop>
+                    <label>Hover or select a muscle
+                        <select v-model="activePinned" :aria-controls="detailId || (mapId + '-detail')"><option value="">Choose a muscle</option>
                             <option v-for="(name, key) in labels" :key="key" :value="key">{{ name }}</option>
                         </select>
                     </label>
