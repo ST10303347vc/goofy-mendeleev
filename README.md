@@ -1,19 +1,15 @@
 # Goofy Mendeleev
 
-This repository contains the desktop tracker and the Limit Break mobile/web workspace. See [the unified app guide](docs/UNIFIED-APPS.md) for locations, launch commands, platform details, and the data integration plan.
+This repository contains the Goofy Mendeleev tracker for desktop and its separate native iPhone implementation. See [the platform guide](docs/UNIFIED-APPS.md) for paths, commands and data boundaries.
 
 ## Repository & Platform Checkouts
 
-All platforms live under one GitHub repository (`ST10303347vc/goofy-mendeleev`) with separate per-platform implementations and branches:
+- `backend/`, `frontend/`, `macos/` and `scripts/windows-desktop.py` retain the existing desktop tracker, launchers and packaging.
+- `native/ios/` contains the Goofy Swift/SwiftUI iPhone app (`GoofyNative.xcodeproj`, scheme `GoofyNative`) and its independent domain package in `Core/`.
+- `native/macos/` and `native/windows/` contain the existing desktop native prototypes.
+- Limit Break is maintained in the separate [animeworkout repository](https://github.com/ST10303347vc/animeworkout). Its Expo workspace, Swift iPhone app, Android preview and mobile XP fixtures live there. It has independent identities, progression and stores.
 
-- **`native-platform-migration`** (`limit-break-unified/` worktree): Active native development branch.
-  - `native/apple/` — Full unified iOS app in Swift/SwiftUI (`LimitBreakNative.xcodeproj` + `LimitBreakCore` Swift package, combining 15-Day Challenge and Full 4-Pillar RPG).
-  - `native/android/` — Native Android preview in Kotlin/Jetpack Compose.
-  - `native/macos/` — Native macOS desktop prototype in Swift/AppKit.
-  - `native/windows/` — Native Windows desktop prototype in C#/WPF.
-  - `apps/limit-break/` — Legacy React Native/Expo & web source (reference/fallback until native parity & migration are verified).
-- **`windows-desktop`** (`goofy-mendeleev/` worktree): Goofy Mendeleev desktop app checkout (Python + web dashboard + Mac/Windows shells).
-- **`unify-apps`** / **`master`**: Monorepo merge and baseline branches.
+A sibling checkout can be used for development, but no Goofy build or launcher depends on it. See [the native migration guide](docs/NATIVE-MIGRATION.md) before implementing imports or synchronization.
 
 Goofy Mendeleev is a personal tracker for tasks, workouts, habits, hydration, and progress through the year. The Mac app uses the original Quiet Tracker dashboard from `748462e`.
 

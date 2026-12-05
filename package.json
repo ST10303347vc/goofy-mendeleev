@@ -2,15 +2,7 @@
   "name": "goofy-mendeleev-local",
   "private": true,
   "scripts": {
-    "build": "node scripts/build-frontend.mjs",
-    "mobile:install": "npm --prefix apps/limit-break ci",
-    "mobile": "node scripts/limit-break.mjs tasks",
-    "mobile:tasks": "node scripts/limit-break.mjs tasks",
-    "mobile:challenge": "node scripts/limit-break.mjs challenge",
-    "mobile:workout": "node scripts/limit-break.mjs workout",
-    "web:limit-break": "npm --prefix apps/limit-break run dev:web",
-    "build:limit-break-web": "npm --prefix apps/limit-break run build:web",
-    "check:limit-break-core": "npm --prefix apps/limit-break run typecheck --workspace=packages/core"
+    "build": "node scripts/build-frontend.mjs"
   },
   "devDependencies": {
     "@fontsource/inter": "5.3.0",
