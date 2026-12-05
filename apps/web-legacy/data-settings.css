@@ -1,0 +1,14 @@
+.workspace-settings { font-size: .86rem; }
+.workspace-settings details { border-top: 1px solid var(--line); }
+.workspace-settings summary { padding: .85rem 0; cursor: pointer; font-weight: 600; }
+.workspace-fields { display: grid; gap: .7rem; padding: .1rem 0 1rem; min-width: 0; }
+.workspace-fields label { display: block; }
+.workspace-fields select, .workspace-fields button, .workspace-fields input[type=file] { max-width: 100%; }
+.workspace-fields select, .workspace-fields button { background: var(--bg); border: 1px solid var(--line-hover); padding: .4rem .65rem; color: var(--text-main); }
+.workspace-fields button { justify-self: start; }
+.workspace-fields code, .workspace-settings [role=status] { overflow-wrap: anywhere; font-size: .78rem; }
+.workspace-fields p { color: rgb(var(--soft-rgb)); }
+.workspace-settings [role=alert] { color: rgb(var(--danger-rgb)); }
+.workspace-fields textarea { background:var(--bg); color:var(--text-main); padding:.55rem; border:1px solid var(--line); width:100%; font: .75rem/1.45 'JetBrains Mono',monospace; }
+.workspace-list { max-height: 12rem; overflow-y: auto; }
+.workspace-list li { padding: .3rem 0; }

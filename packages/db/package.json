@@ -1,0 +1,26 @@
+{
+  "name": "@goofy/db",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b && node -e \"import('node:fs').then(fs=>{fs.mkdirSync('dist/migrations',{recursive:true});for(const f of fs.readdirSync('migrations'))fs.copyFileSync('migrations/'+f,'dist/migrations/'+f);})\"",
+    "typecheck": "tsc -b --noEmit"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.2.17",
+    "@goofy/core": "*",
+    "pg": "^8.15.6"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.11.14"
+  }
+}

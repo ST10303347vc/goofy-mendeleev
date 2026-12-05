@@ -1,0 +1,86 @@
+.daily-essentials {
+    container-type: inline-size;
+    color: var(--text-main);
+    background: var(--journal-surface, var(--bg));
+    border: 1px solid var(--journal-rule, var(--line));
+    border-radius: var(--journal-radius, 13px);
+    padding: 15px 20px;
+}
+.daily-essentials__header,
+.daily-essentials__water,
+.daily-essentials__check {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.daily-essentials__header { margin-bottom: 12px; }
+.daily-essentials__header h2 { font-size: 17px; font-weight: 550; line-height: 1.15; letter-spacing: -.045em; }
+.daily-essentials__header > span { font: 10px/1.4 'JetBrains Mono', monospace; color: var(--text-muted); }
+.daily-essentials__grid { display: grid; grid-template-columns: 1.15fr 1fr 1fr; align-items: start; }
+.daily-essentials__water { align-self: stretch; padding-right: clamp(12px, 2vw, 26px); }
+.daily-essentials__label { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 550; }
+.daily-essentials__label i { color: var(--text-muted); font-size: 16px; }
+.daily-essentials__water .daily-essentials__label i { color: rgb(var(--water-rgb)); }
+.daily-essentials__amount {
+    margin-top: 2px;
+    font: 500 26px/1.2 'Inter', sans-serif;
+    letter-spacing: -.06em;
+    font-variant-numeric: tabular-nums;
+}
+.daily-essentials__amount small { color: var(--text-muted); font: 12px 'JetBrains Mono', monospace; letter-spacing: -.02em; }
+.daily-essentials__add {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+    min-height: 35px;
+    padding: 5px 10px;
+    border: 1px solid rgb(var(--water-rgb) / .31);
+    border-radius: 7px;
+    background: rgb(var(--water-rgb) / .07);
+    color: rgb(var(--water-rgb));
+    font: 600 12px/1.35 'Inter', sans-serif;
+}
+.daily-essentials__add:hover:enabled { background: rgb(var(--water-rgb) / .14); }
+.daily-essentials__reminder { align-self: stretch; border-inline-start: 1px solid var(--journal-rule, var(--line)); padding-inline: clamp(12px, 2vw, 26px); }
+.daily-essentials__reminder:last-child { padding-inline-end: 0; }
+.daily-essentials__check { width: 100%; min-height: 38px; text-align: start; border-radius: 3px; }
+button.daily-essentials__check:hover:enabled .daily-essentials__state { text-decoration: underline; text-underline-offset: 3px; }
+.daily-essentials__tick { width: 21px; height: 21px; border: 1px solid rgb(var(--ink-rgb) / .32); border-radius: 6px; display: grid; place-items: center; flex-shrink: 0; }
+.daily-essentials__check.is-done .daily-essentials__tick { color: var(--on-indigo); background: var(--health-accent, rgb(var(--indigo-rgb))); border-color: transparent; }
+.daily-essentials__check.is-done .daily-essentials__tick i { font-size: 14px; }
+.daily-essentials__state,
+.daily-essentials__missing,
+.daily-essentials__note { display: block; color: var(--text-muted); font-size: 11px; line-height: 1.5; }
+.daily-essentials__state { margin: 3px 0 0 22px; }
+button.daily-essentials__check .daily-essentials__state { color: var(--health-accent, rgb(var(--indigo-rgb))); }
+.daily-essentials__note { margin: 2px 0 0 22px; }
+.daily-essentials__error { margin-top: 10px; font-size: 12px; color: rgb(var(--danger-rgb)); }
+@container (max-width: 630px) {
+    .daily-essentials__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; }
+    .daily-essentials__water { grid-column: 1 / -1; padding: 0 0 12px; border-bottom: 1px solid var(--journal-rule, var(--line)); }
+    .daily-essentials__water-reading { display: flex; align-items: baseline; gap: 12px; }
+    .daily-essentials__amount { font-size: 22px; margin-top: 0; }
+    .daily-essentials__reminder:nth-child(2) { border-inline-start: 0; padding-inline-start: 0; }
+}
+@container (max-width: 390px) {
+    .daily-essentials__grid { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+    .daily-essentials__water-reading { flex-wrap: wrap; gap: 2px 10px; }
+    .daily-essentials__reminder { padding: 9px 0 0; border: 0; }
+    .daily-essentials__reminder + .daily-essentials__reminder { border-top: 1px solid var(--journal-rule, var(--line)); margin-top: 9px; }
+    .daily-essentials__check { min-height: 35px; }
+    .daily-essentials__note { margin-top: 1px; }
+}
+.daily-essentials__power { display: flex; align-items: flex-end; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.daily-essentials__power label { display: grid; font-size: 11px; }
+.daily-essentials__power input { width: 75px; padding: 3px 5px; border: 1px solid var(--journal-rule); border-radius: 4px; background: var(--journal-surface); }
+.daily-essentials__power button, .daily-essentials__power-button { padding: 4px 6px; color: var(--health-accent); font-size: 12px; }
+.daily-essentials__grid:has(> :nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 0; }
+@container (max-width: 850px) {
+    .daily-essentials__grid:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 390px) {
+    .daily-essentials__grid:has(> :nth-child(4)) { grid-template-columns: 1fr; }
+}

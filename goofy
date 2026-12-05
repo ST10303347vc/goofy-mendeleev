@@ -6,6 +6,12 @@ if [[ -x "$installed" ]] && [[ $(/usr/bin/plutil -extract CFBundleVersion raw "$
     exec "$installed" --cli "$@"
 fi
 cd "$root"
+if [[ -f apps/api/dist/cli.js ]]; then
+    node_cmd=${GOOFY_NODE:-node}
+    export APP_MODE=local
+    export NODE_NO_WARNINGS=1
+    exec "$node_cmd" apps/api/dist/cli.js "$@"
+fi
 ./scripts/setup-local.sh --python-only
 export PYTHONPATH="$root/.build/vendor"
 export PYTHONDONTWRITEBYTECODE=1

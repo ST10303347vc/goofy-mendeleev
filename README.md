@@ -4,18 +4,19 @@ This repository contains the Goofy Mendeleev tracker for desktop and its separat
 
 ## Repository & Platform Checkouts
 
-- `backend/`, `frontend/`, `macos/` and `scripts/windows-desktop.py` retain the existing desktop tracker, launchers and packaging.
+- `backend/`, `frontend/`, `macos/` and `scripts/windows-desktop.py` retain the desktop tracker, launchers and packaging.
+- `apps/api/`, `apps/web-legacy/`, `apps/desktop/`, and `packages/*` hold the unified Goofy Mendeleev Prod platform (TypeScript/Fastify/PGlite API, bilateral SVG front & back muscle atlas, full Health Journal, 4 themes, Task Planner, Race tracker, Archive Progress, AI Assistant, and Data Settings).
 - `native/ios/` contains the Goofy Swift/SwiftUI iPhone app (`GoofyNative.xcodeproj`, scheme `GoofyNative`) and its independent domain package in `Core/`.
 - `native/macos/` and `native/windows/` contain the existing desktop native prototypes.
 - Limit Break is maintained in the separate [animeworkout repository](https://github.com/ST10303347vc/animeworkout). Its Expo workspace, Swift iPhone app, Android preview and mobile XP fixtures live there. It has independent identities, progression and stores.
 
 A sibling checkout can be used for development, but no Goofy build or launcher depends on it. See [the native migration guide](docs/NATIVE-MIGRATION.md) before implementing imports or synchronization.
 
-Goofy Mendeleev is a personal tracker for tasks, workouts, habits, hydration, and progress through the year. The Mac app uses the original Quiet Tracker dashboard from `748462e`.
+Goofy Mendeleev is a personal tracker for tasks, workouts, habits, hydration, and progress through the year.
 
-Open **Goofy Mendeleev** from Spotlight or from your home Applications folder. Use the green window control to enter macOS full screen. The date opens Habits, the clock opens Archive, and tapping the water column advances its fill. The app works offline after setup.
+Open **Goofy Mendeleev** from Spotlight or from your home Applications folder. Use the green window control to enter macOS full screen. The date opens Habits, the clock opens Archive (including Settings and Race history), Today's Plan opens the Health Journal (with the bilateral SVG front & back muscle map, Guided Lift, Bodyweight, Quit goals, Analytics, Voice Briefing, and Set Voice Entry), and tapping the water column advances its fill. The app works offline after setup.
 
-Choose **Theme → Light** (warm white and indigo) or **Theme → Dark** (warm charcoal and soft indigo) in the Mac menu bar. Your choice is saved and applies to the dashboard, Archive, dialogs, and locked clock. The standalone browser dashboard on macOS also has a theme picker. Use the **×** or **Esc** to close Archive or a dialog.
+Choose **Theme → Classic White**, **Soft Warm**, **Dark**, or **Cyberpunk** in the Mac menu bar (or inside Settings). Your choice is saved and applies to the dashboard, Archive, dialogs, and locked clock. Use the **×** or **Esc** to close Archive or a dialog.
 
 Choose **View → Lock Display** or press **⇧⌘L** to open the locked clock. The elapsed year fills the background, and Your Progress sits below the clock. Click the locked clock or press **⇧⌘L** again to authenticate with macOS. The app remembers the locked state if you quit while locked.
 
@@ -33,9 +34,9 @@ A Quit habit credits finished clean calendar days. The first three weeks pay 1�
 
 Use `./goofy tasks add "Take a lunch walk"`, `./goofy tasks list`, or `./goofy tasks done 7` from this checkout. The CLI uses the app’s database while the window is open, locked, or closed. Add `--repeat daily`, `--repeat weekly`, `--priority`, or `--notes "…"` to a new task. To capture a task through the local Codex chat, just ask it to add the task to Goofy Mendeleev.
 
-To rebuild and install from this checkout, run `./install-mac.sh`. The build uses Python 3.10 or later, Node.js with npm, and the Xcode Command Line Tools. The installed app uses that Python interpreter and includes its packages, CSS, scripts, icons, and fonts. Use `GOOFY_PYTHON=/path/to/python3 ./install-mac.sh` to select Python. `./install-mac.sh --build-only` creates a local candidate under `.build/restored`.
+To rebuild and install the macOS app (v2.0) from this checkout, run `./install-mac.sh`. The build uses Node.js 22 or later with npm and the Xcode Command Line Tools. Use `GOOFY_NODE=/path/to/node ./install-mac.sh` to select Node.js. `./install-mac.sh --build-only` creates a local candidate under `.build/restored`.
 
-`./run.sh` starts the same dashboard at `http://127.0.0.1:8000` for browser use. On macOS, the browser launcher and Mac app share `~/Library/Application Support/Goofy Mendeleev/tracker.db`. Use **Goofy Mendeleev → Open Data Folder** to locate it. Quit the tracker before making a copy of the database.
+`./run-local.sh` starts the Goofy Mendeleev Prod dashboard at `http://127.0.0.1:18766` for browser use (pass `--import-legacy` to copy an earlier SQLite `tracker.db` safely into `~/Library/Application Support/Goofy Mendeleev Prod/pgdata`, or run `npm run import:legacy`). Both the Mac app and `./run-local.sh` store Prod data under `~/Library/Application Support/Goofy Mendeleev Prod/`. Use **Goofy Mendeleev → Open Data Folder** to locate it. The legacy Python launcher `./run.sh` remains preserved for `~/Library/Application Support/Goofy Mendeleev/tracker.db`.
 
 On Windows, install Python 3.10 or later, Node.js with npm, and Microsoft Edge. Double-click **Launch Goofy Mendeleev.cmd** for the desktop window. The first launch prepares the local dependencies. Closing the window stops its server. The desktop window uses a dedicated Edge profile and defaults to port 18765.
 

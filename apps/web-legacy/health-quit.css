@@ -1,0 +1,40 @@
+.health-quit {
+    container-type: inline-size;
+    margin-bottom: 18px;
+    padding: 15px 20px;
+    color: var(--text-main);
+    background: var(--journal-surface, var(--bg));
+    border: 1px solid var(--journal-rule, var(--line));
+    border-radius: var(--journal-radius, 13px);
+}
+
+.health-quit__heading, .health-quit__goal {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.health-quit__heading { margin-bottom: 12px; }
+.health-quit__heading h2 { font-size: 17px; font-weight: 550; line-height: 1.15; letter-spacing: -.045em; }
+.health-quit__heading > span { color: var(--text-muted); font: 10px/1.4 'JetBrains Mono', monospace; }
+.health-quit__goals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.health-quit__goal { padding-right: clamp(12px, 2vw, 26px); }
+.health-quit__goal + .health-quit__goal { padding-inline: clamp(12px, 2vw, 26px) 0; border-inline-start: 1px solid var(--journal-rule, var(--line)); }
+.health-quit__goal h3 { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 550; }
+.health-quit__goal h3 i { color: var(--text-muted); font-size: 16px; }
+.health-quit__count, .health-quit__note, .health-quit__lapse { color: var(--text-muted); font-size: 11px; line-height: 1.5; }
+.health-quit__count { margin-top: 4px; }
+.health-quit__count strong { margin-right: 3px; color: var(--text-main); font-size: 18px; line-height: 1; font-weight: 550; font-variant-numeric: tabular-nums; }
+.health-quit__lapse { text-align: end; }
+.health-quit__action { flex-shrink: 0; padding: 6px 9px; border: 1px solid var(--journal-rule, var(--line)); border-radius: 6px; font-size: 12px; }
+.health-quit__start { color: rgb(var(--indigo-rgb)); border-color: rgb(var(--indigo-rgb) / .3); }
+.health-quit__action:hover:enabled { background: var(--journal-muted); }
+.health-quit__note, .health-quit__error { margin-top: 13px; }
+.health-quit__error { font-size: 12px; color: rgb(var(--danger-rgb)); }
+
+@container (max-width: 600px) {
+    .health-quit__goals { grid-template-columns: 1fr; gap: 10px; }
+    .health-quit__goal { padding: 0; }
+    .health-quit__goal + .health-quit__goal { padding: 10px 0 0; border-inline-start: 0; border-top: 1px solid var(--journal-rule, var(--line)); }
+}

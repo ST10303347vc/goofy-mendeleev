@@ -29,3 +29,16 @@ xcuserdata/
 local.properties
 native/**/bin/
 native/**/obj/
+
+# Prod TypeScript / Rust / PGlite outputs
+dist/
+*.tsbuildinfo
+pgdata/
+backups/
+.local-secrets.json
+.runtime.json
+locked-progress.json
+target/
+apps/desktop/target/
+*.log
+*.sqlite

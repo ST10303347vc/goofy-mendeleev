@@ -1,14 +1,34 @@
 {
   "name": "goofy-mendeleev-local",
   "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
-    "build": "node scripts/build-frontend.mjs"
+    "build:legacy-frontend": "node scripts/build-frontend.mjs",
+    "build:prod": "npm --workspace=@goofy/core run build && npm --workspace=@goofy/db run build && npm --workspace=@goofy/agent run build && npm --workspace=@goofy/importer run build && npm --workspace=@goofy/api run build",
+    "build": "npm run build:legacy-frontend && npm run build:prod",
+    "typecheck": "tsc -b packages/core packages/db packages/agent packages/importer apps/api",
+    "test": "vitest run",
+    "dev": "tsx watch apps/api/src/index.ts",
+    "start": "node apps/api/dist/index.js",
+    "worker": "node apps/api/dist/worker.js",
+    "db:migrate": "node packages/db/dist/cli-migrate.js",
+    "import:legacy": "node packages/importer/dist/cli.js",
+    "seed:demo": "node apps/api/dist/seed-demo.js",
+    "seed:demo:reset": "node apps/api/dist/seed-demo.js --reset"
   },
   "devDependencies": {
     "@fontsource/inter": "5.3.0",
     "@fontsource/jetbrains-mono": "5.3.0",
     "@phosphor-icons/web": "2.1.2",
+    "@types/node": "^22.15.0",
     "tailwindcss": "3.4.19",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.3",
     "vue": "3.5.45"
   }
 }

@@ -4,10 +4,13 @@ Goofy Mendeleev and Limit Break are separate products and repositories. This gui
 
 | Component | Location | Technology |
 | --- | --- | --- |
-| Goofy backend and data | `backend/` | Python and SQLite |
-| Goofy dashboard | `frontend/` | HTML, CSS and JavaScript |
-| Established Mac desktop shell | `macos/` | Swift |
+| Goofy backend and data (legacy Python) | `backend/` | Python and SQLite |
+| Goofy dashboard (legacy frontend) | `frontend/` | HTML, CSS and JavaScript |
+| Goofy Prod API and packages | `apps/api/`, `packages/*` | TypeScript, Fastify and PGlite/Postgres |
+| Goofy Prod dashboard (muscle atlas, Health Journal, themes, planner, race) | `apps/web-legacy/` | HTML, CSS and Vue |
+| Established Mac desktop shell | `macos/` | Swift (v2.0 hosts `apps/api` + `apps/web-legacy`) |
 | Established Windows desktop shell | `scripts/windows-desktop.py` | Python and Edge |
+| Prod Windows launcher & Rust supervisor | `run-local.ps1`, `apps/desktop/` | PowerShell and Rust |
 | Goofy iPhone app | `native/ios/` | Swift and SwiftUI |
 | Goofy iPhone domain and tests | `native/ios/Core/` | Swift package |
 | Native Mac prototype | `native/macos/` | Swift and AppKit |
@@ -15,7 +18,12 @@ Goofy Mendeleev and Limit Break are separate products and repositories. This gui
 
 ## Desktop commands
 
-Run from the Goofy repository root. Install frontend dependencies with `npm ci` and build with `npm run build`. Existing `run.sh`, `run.ps1`, CLI, packaging and installation paths remain unchanged. See the root README for desktop use and data locations.
+Run from the Goofy repository root. Install dependencies with `npm ci` and build both the legacy frontend assets and TypeScript Prod workspaces with `npm run build` (`npm run build:prod` builds `@goofy/*` only).
+
+- Mac app: `./install-mac.sh` builds and installs `Goofy Mendeleev.app` (v2.0) into `~/Applications` (`./install-mac.sh --build-only` builds `.build/restored/Goofy Mendeleev.app`).
+- Mac Prod browser launcher: `./run-local.sh` (supports `--port <N>`, `--import-legacy`, `--no-browser`), matching `.\run-local.ps1` on Windows.
+- Legacy SQLite import: `npm run import:legacy` reads a verified copy of `~/Library/Application Support/Goofy Mendeleev/tracker.db` into `~/Library/Application Support/Goofy Mendeleev Prod/pgdata` without modifying the original SQLite file.
+- Existing `run.sh`, `run.ps1`, `./goofy` CLI, packaging and installation paths remain preserved. See the root README for desktop use and data locations.
 
 ## iPhone commands
 

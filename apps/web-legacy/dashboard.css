@@ -1,0 +1,239 @@
+.progress-bars {
+    width: 100%;
+    display: grid;
+    gap: clamp(.65rem, 1.65vh, 1.15rem);
+}
+.day-panel > .progress-bars { flex: 1; align-content: center; }
+.progress-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: .5rem;
+    margin-bottom: .38rem;
+    color: var(--text-main);
+    font-size: .78rem;
+    font-weight: 500;
+}
+.progress-label b {
+    font: 500 .75rem 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+}
+.progress-track {
+    height: .72rem;
+    overflow: hidden;
+    border-radius: 1rem;
+    background: rgb(var(--ink-rgb) / .12);
+}
+.progress-track span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--time);
+    transition: width 350ms ease;
+}
+.progress-meter.personal .progress-track span { background: rgb(var(--indigo-rgb)); }
+.progress-meter.fitness .progress-track span { background: rgb(var(--gold-rgb)); }
+.win-display .progress-bars { width: min(100%, 32rem); text-align: start; }
+
+.dashboard-bottom {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, min(36vw, 31rem)) clamp(2.5rem, 3.2vw, 3.2rem);
+    gap: clamp(.7rem, 1.25vw, 1.25rem);
+}
+:root[data-desktop="windows"] .dashboard-bottom { gap: 10px; }
+.dashboard-bottom > .water-panel { margin-bottom: 3.5rem; }
+.training-panel {
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: clamp(.8rem, 1.4vw, 1.2rem);
+    gap: .55rem;
+}
+.training-open { position: absolute; inset: 0; z-index: 1; }
+.training-open:focus-visible {
+    outline: 2px solid rgb(var(--indigo-rgb));
+    outline-offset: -3px;
+}
+.training-panel header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: .5rem;
+    flex-shrink: 0;
+}
+.training-panel header span { font: 500 .72rem 'JetBrains Mono', monospace; color: var(--text-muted); }
+.training-focus { flex: 1 1 0; min-height: 0; display: grid; align-content: center; gap: .7rem; }
+.training-focus.has-list {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+}
+.training-focus-head { flex-shrink: 0; }
+.training-focus h3 {
+    font-size: clamp(.98rem, 1.65vw, 1.25rem);
+    line-height: 1.15;
+    font-weight: 550;
+    overflow-wrap: anywhere;
+}
+.training-focus p { color: var(--text-muted); font-size: .74rem; }
+.training-caption { margin-bottom: .15rem; }
+.training-exercises {
+    position: relative;
+    z-index: 2;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+}
+.training-ex-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 0;
+    font-size: 11px;
+}
+.training-ex-row + .training-ex-row {
+    border-top: 1px solid var(--line);
+}
+.training-ex-name {
+    flex: 1 1 0;
+    min-width: 0;
+    font-weight: 500;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.training-ex-weight {
+    flex-shrink: 0;
+    padding: 2px 6px;
+    border: 1px solid var(--line);
+    font: 600 10px/1.3 'JetBrains Mono', monospace;
+    color: var(--text-main);
+    white-space: nowrap;
+}
+.training-ex-weight:hover { border-color: var(--line-hover); }
+.training-ex-edit {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex-shrink: 0;
+}
+.training-ex-edit input {
+    width: 54px;
+    height: 22px;
+    padding: 0 4px;
+    border: 1px solid var(--line-hover);
+    background: var(--bg);
+    color: var(--text-main);
+    font: 10px 'JetBrains Mono', monospace;
+}
+.training-ex-edit button {
+    height: 22px;
+    padding: 0 5px;
+    border: 1px solid var(--line);
+    font-size: 10px;
+}
+.training-ex-feel {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+}
+.training-ex-feel button {
+    padding: 2px 5px;
+    border: 1px solid var(--line);
+    font: 500 9.5px/1.3 'JetBrains Mono', monospace;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+.training-ex-feel button[aria-pressed="true"] {
+    background: var(--text-main);
+    color: var(--bg);
+    border-color: var(--text-main);
+}
+.training-ex-feel button.training-ex-bump {
+    color: rgb(var(--indigo-rgb));
+    border-color: rgb(var(--indigo-rgb) / .45);
+    background: rgb(var(--indigo-rgb) / .08);
+    font-weight: 600;
+}
+.training-actions { display: flex; flex-wrap: wrap; gap: .5rem; flex-shrink: 0; }
+.training-actions button, .mission-menu button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .42rem;
+    min-height: 2.15rem;
+    padding: .42rem .65rem;
+    border: 1px solid var(--line-hover);
+    font-size: .78rem;
+    font-weight: 500;
+}
+.training-actions button { z-index: 2; }
+.training-actions button:disabled { opacity: .55; }
+.training-actions .training-complete, .mission-menu .mission-launcher {
+    border-color: transparent;
+    color: var(--bg);
+    background: var(--text-main);
+}
+.training-next:hover, .mission-actions button:hover { border-color: var(--text-main); }
+.clock-panel-header, .clock-panel-actions { flex-wrap: wrap; gap: .55rem; }
+.clock-panel-actions { display: flex; align-items: center; }
+
+.mission-menu {
+    position: fixed;
+    inset-inline-end: max(10px, 1rem);
+    inset-block-end: 10px;
+    z-index: 30;
+}
+.mission-menu .mission-launcher {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    padding: 0;
+    font-size: 1.45rem;
+}
+.mission-launcher i { transition: transform 160ms ease; }
+.mission-launcher[aria-expanded="true"] i { transform: rotate(45deg); }
+.mission-actions { position: absolute; inset: 0; pointer-events: none; }
+.mission-actions button {
+    position: absolute;
+    pointer-events: auto;
+    white-space: nowrap;
+    background: var(--bg);
+    box-shadow: 0 8px 22px rgb(0 0 0 / .10);
+    transition: opacity 160ms ease, transform 160ms ease;
+}
+.mission-actions .add-mission { inset-inline-end: 0; inset-block-end: 3.6rem; --fan-x: .4rem; --fan-y: 1rem; }
+.mission-actions .use-ai { inset-inline-end: 3.65rem; inset-block-end: .55rem; --fan-x: 1.4rem; --fan-y: .4rem; }
+.mission-fan-enter-from button, .mission-fan-leave-to button {
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(var(--fan-x), var(--fan-y));
+}
+.training-actions button:focus-visible, .mission-menu button:focus-visible {
+    outline: 2px solid rgb(var(--indigo-rgb));
+    outline-offset: 2px;
+}
+@media (max-width: 760px) {
+    .dashboard-bottom { grid-template-columns: minmax(0, 1fr) 2.75rem; padding-bottom: 3.5rem; }
+    .dashboard-bottom .general-panel { grid-column: span 2; min-height: 8rem; }
+    .dashboard-bottom .training-panel, .dashboard-bottom .water-panel { min-height: 10rem; margin-bottom: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .progress-track span, .mission-launcher i, .mission-actions button { transition: none; }
+}
+@media (forced-colors: active) {
+    .progress-track { forced-color-adjust: none; background: Canvas; border: 1px solid CanvasText; }
+    .progress-meter .progress-track span { background: Highlight !important; }
+}

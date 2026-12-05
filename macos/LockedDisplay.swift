@@ -95,11 +95,22 @@ final class LockedDisplay: NSView {
         }
     }
 
-    static func personalProgress(in database: URL) -> Double? {
-        if !FileManager.default.fileExists(atPath: database.path) { return 0 }
+    static func personalProgress(in dataDirectory: URL, legacyDatabase: URL) -> Double? {
+        let lockedFile = dataDirectory.appendingPathComponent("locked-progress.json")
+        if let data = try? Data(contentsOf: lockedFile),
+           let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            if let num = object["task_points"] as? NSNumber {
+                let points = num.doubleValue
+                if points.isFinite { return min(1, max(0, points / 1000)) }
+            }
+            if let text = object["task_points_text"] as? String, let points = Double(text), points.isFinite {
+                return min(1, max(0, points / 1000))
+            }
+        }
+        if !FileManager.default.fileExists(atPath: legacyDatabase.path) { return 0 }
         var connection: OpaquePointer?
         defer { if let connection { sqlite3_close(connection) } }
-        guard sqlite3_open_v2(database.path, &connection, SQLITE_OPEN_READONLY, nil) == SQLITE_OK,
+        guard sqlite3_open_v2(legacyDatabase.path, &connection, SQLITE_OPEN_READONLY, nil) == SQLITE_OK,
               let connection else { return nil }
         sqlite3_busy_timeout(connection, 250)
         var statement: OpaquePointer?
@@ -170,7 +181,7 @@ private final class LockedProgressBar: NSView {
 }
 
 private final class ProgressTrack: NSView {
-    var theme: TrackerTheme = .light
+    var theme: TrackerTheme = .classic
     var fraction = 0.0
 
     override func draw(_ dirtyRect: NSRect) {

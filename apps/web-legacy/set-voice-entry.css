@@ -1,0 +1,18 @@
+.set-voice { color: var(--text-main); margin-block: 8px; }
+.set-voice button { min-height: 32px; padding: 4px 10px; border: 1px solid var(--journal-rule, var(--line)); border-radius: 5px; font: 550 12px/1.4 'Inter', sans-serif; }
+.set-voice .set-voice__toggle { display: inline-flex; align-items: center; gap: 6px; }
+.set-voice__panel { margin-top: 8px; display: grid; justify-items: start; gap: 9px; padding: 12px; border: 1px solid var(--journal-rule, var(--line)); border-radius: 8px; }
+.set-voice__panel p, .set-voice__panel blockquote, .set-voice__status { font-size: 12px; line-height: 1.5; }
+.set-voice__panel p, .set-voice__status, .set-voice__key small { color: var(--text-muted); }
+.set-voice__key, .set-voice__review, .set-voice__clip { width: 100%; }
+.set-voice :is(.set-voice__key, .set-voice__review, .set-voice__clip) button { margin: 6px 6px 0 0; }
+.set-voice__key small { display: block; font-size: 11px; }
+.set-voice label { display: grid; gap: 3px; font-size: 12px; }
+.set-voice :is(input, select) { width: 100%; min-width: 0; height: 34px; border: 1px solid var(--journal-rule, var(--line)); border-radius: 5px; padding: 4px 8px; background: var(--journal-surface, var(--bg)); color: var(--text-main); }
+.set-voice__clip audio { display: block; width: min(100%, 380px); height: 32px; }
+.set-voice__fields { display: grid; gap: 7px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); }
+.set-voice blockquote { border-left: 2px solid var(--health-accent, var(--line)); padding-left: 9px; margin-bottom: 8px; overflow-wrap: anywhere; }
+.set-voice button.set-voice__primary { color: var(--on-indigo); background: var(--health-accent, rgb(var(--indigo-rgb))); }
+.set-voice .set-voice__error, .set-voice button.set-voice__recording { color: rgb(var(--danger-rgb)); }
+.set-voice button:disabled { opacity: .55; }
+.set-voice :is(button, input, select):focus-visible { outline: 2px solid var(--health-accent, rgb(var(--indigo-rgb))); outline-offset: 2px; }

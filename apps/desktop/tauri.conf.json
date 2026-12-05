@@ -1,0 +1,28 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Goofy Mendeleev Prod",
+  "version": "2.0.0",
+  "identifier": "com.goofymendeleev.desktop",
+  "build": {
+    "frontendDist": "../web-legacy"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Goofy Mendeleev",
+        "width": 1240,
+        "height": 840,
+        "minWidth": 420,
+        "minHeight": 560,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["msi", "dmg"]
+  }
+}
