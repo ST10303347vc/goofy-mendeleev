@@ -82,6 +82,13 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --package-pa
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project native/ios/GoofyNative.xcodeproj -scheme GoofyNative -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/goofy-ios-build build CODE_SIGNING_ALLOWED=NO
 ```
 
+The original app icon uses an ink serif G and an indigo dot on ivory, matching Today.
+Its source is `Tools/GenerateIcon.swift`; regenerate locally without external assets:
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift native/ios/Tools/GenerateIcon.swift
+```
+
 The checked-in Xcode project is ready to open. `project.yml` records its source
 configuration; regenerate **only this new project** with
 `xcodegen generate --spec native/ios/project.yml` when target configuration changes.
