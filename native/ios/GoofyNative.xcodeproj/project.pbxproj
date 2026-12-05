@@ -1,0 +1,466 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		2A05597A53F7D30E7280DC98 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = ABD4E685E30287524F770035 /* PrivacyInfo.xcprivacy */; };
+		35F7DD1AFEDDDA158BCC85BD /* GoofyNativeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECB6D07C2888D42EFF95AEC4 /* GoofyNativeUITests.swift */; };
+		3AB2221866E3A53127507B13 /* JournalViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9E8E354259A5AFE13BDB68E /* JournalViews.swift */; };
+		A799B8806E914B441AF07A1D /* GoofyNativeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F66CCF8C59C7A9D22C538153 /* GoofyNativeApp.swift */; };
+		D056C4D8916572AE05DECFD0 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CA52344998B04940D5BF4934 /* Assets.xcassets */; };
+		D280DCBE08A2153906F356CF /* TrackerViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = E824C4D92918E297A38CC322 /* TrackerViews.swift */; };
+		D36ED1D1207A6DA4E87547D3 /* GoofyCore in Frameworks */ = {isa = PBXBuildFile; productRef = 9736797FADB1A69B47654138 /* GoofyCore */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		6B7770DE08B27F610A312AE4 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 517DBCFF2394D78E593FE5B4 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FDD138A99CD3BD358D08600C;
+			remoteInfo = GoofyNative;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		5EC6023494BD34049A8A699F /* Core */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Core; path = Core; sourceTree = SOURCE_ROOT; };
+		ABD4E685E30287524F770035 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		CA52344998B04940D5BF4934 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		E824C4D92918E297A38CC322 /* TrackerViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackerViews.swift; sourceTree = "<group>"; };
+		ECB6D07C2888D42EFF95AEC4 /* GoofyNativeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoofyNativeUITests.swift; sourceTree = "<group>"; };
+		ED23DC79433F046C152AEDCB /* GoofyNative.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = GoofyNative.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		EF7ED25ED04600F963DB6194 /* GoofyNativeUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = GoofyNativeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F66CCF8C59C7A9D22C538153 /* GoofyNativeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoofyNativeApp.swift; sourceTree = "<group>"; };
+		F9E8E354259A5AFE13BDB68E /* JournalViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalViews.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		C004759985949D31C7963CBD /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D36ED1D1207A6DA4E87547D3 /* GoofyCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		011B574869AD4E77FBA0E4F3 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				ED23DC79433F046C152AEDCB /* GoofyNative.app */,
+				EF7ED25ED04600F963DB6194 /* GoofyNativeUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		746A600B2334D01256A04332 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				CA52344998B04940D5BF4934 /* Assets.xcassets */,
+				F66CCF8C59C7A9D22C538153 /* GoofyNativeApp.swift */,
+				F9E8E354259A5AFE13BDB68E /* JournalViews.swift */,
+				ABD4E685E30287524F770035 /* PrivacyInfo.xcprivacy */,
+				E824C4D92918E297A38CC322 /* TrackerViews.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		88E0E3D546CE822B6F2A36EE = {
+			isa = PBXGroup;
+			children = (
+				746A600B2334D01256A04332 /* App */,
+				DAAC8C5D01EDC615F4073F97 /* Packages */,
+				F8A9700C44671AD808471DB9 /* UITests */,
+				011B574869AD4E77FBA0E4F3 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		DAAC8C5D01EDC615F4073F97 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				5EC6023494BD34049A8A699F /* Core */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		F8A9700C44671AD808471DB9 /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				ECB6D07C2888D42EFF95AEC4 /* GoofyNativeUITests.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		BA39838223385045645F15CB /* GoofyNativeUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8850F6506A95FB5CC2A4C0DD /* Build configuration list for PBXNativeTarget "GoofyNativeUITests" */;
+			buildPhases = (
+				CDC88AD4D3DA13DEAC790904 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				09E5C6ADFDD137FA18B6B67A /* PBXTargetDependency */,
+			);
+			name = GoofyNativeUITests;
+			packageProductDependencies = (
+			);
+			productName = GoofyNativeUITests;
+			productReference = EF7ED25ED04600F963DB6194 /* GoofyNativeUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		FDD138A99CD3BD358D08600C /* GoofyNative */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F62A7B8A467EE261B10BE554 /* Build configuration list for PBXNativeTarget "GoofyNative" */;
+			buildPhases = (
+				5103D665342D1EC3C286EF5B /* Sources */,
+				048F185F04CB2383C0C8E0EE /* Resources */,
+				C004759985949D31C7963CBD /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = GoofyNative;
+			packageProductDependencies = (
+				9736797FADB1A69B47654138 /* GoofyCore */,
+			);
+			productName = GoofyNative;
+			productReference = ED23DC79433F046C152AEDCB /* GoofyNative.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		517DBCFF2394D78E593FE5B4 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					BA39838223385045645F15CB = {
+						TestTargetID = FDD138A99CD3BD358D08600C;
+					};
+				};
+			};
+			buildConfigurationList = A129C62AC81EFC9CE4FBB617 /* Build configuration list for PBXProject "GoofyNative" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 88E0E3D546CE822B6F2A36EE;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				EC93F0D057C07E356958F9AE /* XCLocalSwiftPackageReference "Core" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 011B574869AD4E77FBA0E4F3 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				FDD138A99CD3BD358D08600C /* GoofyNative */,
+				BA39838223385045645F15CB /* GoofyNativeUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		048F185F04CB2383C0C8E0EE /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D056C4D8916572AE05DECFD0 /* Assets.xcassets in Resources */,
+				2A05597A53F7D30E7280DC98 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		5103D665342D1EC3C286EF5B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A799B8806E914B441AF07A1D /* GoofyNativeApp.swift in Sources */,
+				3AB2221866E3A53127507B13 /* JournalViews.swift in Sources */,
+				D280DCBE08A2153906F356CF /* TrackerViews.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CDC88AD4D3DA13DEAC790904 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				35F7DD1AFEDDDA158BCC85BD /* GoofyNativeUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		09E5C6ADFDD137FA18B6B67A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FDD138A99CD3BD358D08600C /* GoofyNative */;
+			targetProxy = 6B7770DE08B27F610A312AE4 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		2356057F3C997D70A02F70CA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Goofy;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.goofy.tracker.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		6487A2992F3A2D2AF4D44D45 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		732E227FBCA7DC0872ADCFB1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		74153BC38DCF1BF4F464E066 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.goofy.tracker.ios.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = GoofyNative;
+			};
+			name = Release;
+		};
+		7573D73FB6FAC0AC05B39A1B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Goofy;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.goofy.tracker.ios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		BC7154C0EFF7C1382B321A86 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.goofy.tracker.ios.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = GoofyNative;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		8850F6506A95FB5CC2A4C0DD /* Build configuration list for PBXNativeTarget "GoofyNativeUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BC7154C0EFF7C1382B321A86 /* Debug */,
+				74153BC38DCF1BF4F464E066 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A129C62AC81EFC9CE4FBB617 /* Build configuration list for PBXProject "GoofyNative" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2356057F3C997D70A02F70CA /* Debug */,
+				7573D73FB6FAC0AC05B39A1B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F62A7B8A467EE261B10BE554 /* Build configuration list for PBXNativeTarget "GoofyNative" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6487A2992F3A2D2AF4D44D45 /* Debug */,
+				732E227FBCA7DC0872ADCFB1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		EC93F0D057C07E356958F9AE /* XCLocalSwiftPackageReference "Core" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Core;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		9736797FADB1A69B47654138 /* GoofyCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = GoofyCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 517DBCFF2394D78E593FE5B4 /* Project object */;
+}

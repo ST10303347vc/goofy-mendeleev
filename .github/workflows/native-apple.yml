@@ -3,15 +3,13 @@ name: Native Apple checks
 on:
   push:
     paths:
-      - 'native/apple/**'
+      - 'native/ios/**'
       - 'native/macos/**'
-      - 'native/fixtures/**'
       - '.github/workflows/native-apple.yml'
   pull_request:
     paths:
-      - 'native/apple/**'
+      - 'native/ios/**'
       - 'native/macos/**'
-      - 'native/fixtures/**'
       - '.github/workflows/native-apple.yml'
 
 jobs:
@@ -19,11 +17,11 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
-      - name: Test shared Apple domain
-        run: swift test --package-path native/apple
+      - name: Test Goofy iOS domain
+        run: swift test --package-path native/ios/Core
       - name: Build native Mac task prototype
         run: swift build --package-path native/macos
       - name: Test native Mac backend lifecycle
         run: swift test --package-path native/macos
-      - name: Build iPhone simulator prototype
-        run: xcodebuild -project native/apple/iOS/LimitBreakNative.xcodeproj -scheme LimitBreakNative -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -configuration Debug CODE_SIGNING_ALLOWED=NO build
+      - name: Build Goofy iPhone simulator prototype
+        run: xcodebuild -project native/ios/GoofyNative.xcodeproj -scheme GoofyNative -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -configuration Debug CODE_SIGNING_ALLOWED=NO build

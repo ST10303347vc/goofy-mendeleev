@@ -18,3 +18,14 @@ frontend/assets/
 # Machine-specific caches
 .expo/
 .pytest_cache/
+
+# Native and local development state
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+.DS_Store
+.gradle/
+local.properties
+native/**/bin/
+native/**/obj/
