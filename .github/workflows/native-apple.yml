@@ -19,6 +19,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Test Goofy iOS domain
         run: swift test --package-path native/ios/Core
+      - name: Verify widget summary and navigation boundaries
+        run: |
+          swiftc native/ios/Shared/GoofyWidgetSnapshot.swift native/ios/Tests/WidgetSnapshotCheck.swift -o "$RUNNER_TEMP/widget-check"
+          "$RUNNER_TEMP/widget-check"
       - name: Build native Mac task prototype
         run: swift build --package-path native/macos
       - name: Test native Mac backend lifecycle

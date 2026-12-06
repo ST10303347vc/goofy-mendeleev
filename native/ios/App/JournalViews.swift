@@ -356,6 +356,12 @@ struct AboutScreen: View {
             .listRowBackground(GoofyTheme.paper)
             .listRowSeparatorTint(GoofyTheme.line)
 
+            Section("Progress display") {
+                Toggle("Show fitness progress", isOn: Binding(get: { model.state.fitnessVisible }, set: { visible in
+                    model.perform { try $0.setFitnessVisible(visible) }
+                })).accessibilityIdentifier("fitnessVisibilityToggle")
+                Text("Shows fitness on Home, progress details and widgets. Hiding it keeps every workout and fitness record.").font(.footnote).foregroundStyle(GoofyTheme.muted)
+            }
             Section("Desktop point rules") {
                 Text("Standalone tasks earn 2 points. Steps earn 1 point each and completing their parent earns 1. Reopening refunds that task's saved completion award.")
                 Text("Daily and weekly repeats reopen on the next local day or ISO week. Earlier points remain. Deleting a task retains earned points.")

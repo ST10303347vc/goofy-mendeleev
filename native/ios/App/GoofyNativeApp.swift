@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 import UIKit
 
 @main struct GoofyNativeApp: App {
-    @StateObject private var model = GoofyModel()
+    @StateObject private var model = GoofyModel.shared
     @Environment(\.scenePhase) private var scenePhase
     private let timer = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
 
@@ -71,13 +71,25 @@ import UIKit
             .alert("Could not save", isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
                 Button("OK") { model.error = nil }
             } message: { Text(model.error ?? "Please try again.") }
-            .onChange(of: scenePhase) { phase in if phase == .active { model.refresh() } }
+            .onChange(of: scenePhase) { phase in model.handleSceneActivity(phase == .active) }
+            .onOpenURL { model.openWidgetURL($0) }
             .onReceive(timer) { _ in if scenePhase == .active { model.refresh() } }
         }
     }
 }
 
 @MainActor final class GoofyModel: ObservableObject {
+    static let shared = GoofyModel()
+    private let widgetPublisher = WidgetSnapshotPublisher()
+    @Published var widgetDestination: GoofyWidgetDestination?
+    @Published private(set) var widgetRouteRevision = 0
+    var isUITesting: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains("-goofy-ui-testing")
+        #else
+        return false
+        #endif
+    }
     @Published private(set) var state = TrackerState()
     @Published private(set) var now = Date()
     @Published var error: String?
@@ -91,8 +103,8 @@ import UIKit
             var file = support.appendingPathComponent("Goofy iPhone", isDirectory: true).appendingPathComponent("tracker-v1.json")
             #if DEBUG
             let arguments = ProcessInfo.processInfo.arguments
-            if let index = arguments.firstIndex(of: "-goofy-ui-testing"), arguments.indices.contains(index + 1), let token = UUID(uuidString: arguments[index + 1]) {
-                // UI tests can only select their own UUID-named sandbox store.
+            if let index = arguments.firstIndex(of: "-goofy-ui-testing") {
+                guard arguments.indices.contains(index + 1), let token = UUID(uuidString: arguments[index + 1]) else { throw TrackerError.invalidData }
                 let caches = try FileManager.default.url(for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
                 file = caches.appendingPathComponent("Goofy UI Tests").appendingPathComponent(token.uuidString).appendingPathComponent("tracker.json")
             }
@@ -100,16 +112,66 @@ import UIKit
             fileURL = file
             let store = try GoofyStore(fileURL: file)
             self.store = store; state = store.state; now = Date(); loadError = nil
-        } catch { loadError = error.localizedDescription; store = nil }
+            reconcileGuidedAfterLaunch()
+            synchronizeSurfaces(forceSnapshot: true)
+        } catch { loadError = error.localizedDescription; store = nil; synchronizeSurfaces(forceSnapshot: true) }
     }
     @discardableResult func perform(_ action: (GoofyStore) throws -> Void) -> Bool {
         guard let store else { return false }
-        do { try action(store); state = store.state; now = Date(); return true }
+        do { try action(store); state = store.state; now = Date(); synchronizeSurfaces(); return true }
         catch { self.error = error.localizedDescription; return false }
     }
     func refresh() {
         now = Date()
         if let store, error == nil, !store.isClockBehind(now: now) { perform { try $0.refresh(now: now) } }
+        else { synchronizeSurfaces() }
+    }
+    private func reconcileGuidedAfterLaunch() {
+        guard let store, var guided = store.state.guidedWorkout, !store.isClockBehind() else { return }
+        let date = Date()
+        if state.liveActivityEnabled, guided.restDeadline != nil { guided.reconcileBackgroundRest(now: date) }
+        else { guided.isPaused = true; guided.restDeadline = nil }
+        if guided != store.state.guidedWorkout {
+            do { try store.saveGuidedWorkout(guided, now: date); state = store.state }
+            catch { self.error = error.localizedDescription }
+        }
+    }
+    func handleSceneActivity(_ active: Bool) {
+        let date = Date(); now = date
+        if let store, var guided = store.state.guidedWorkout, !store.isClockBehind(now: date) {
+            if active {
+                guided.reconcileBackgroundRest(now: date)
+                if guided.restDeadline == nil { guided.isPaused = true }
+            } else {
+                guided.prepareForBackground(allowRest: state.liveActivityEnabled && WorkoutActivityCoordinator.isAvailable, now: date)
+            }
+            if guided != store.state.guidedWorkout {
+                do { try store.saveGuidedWorkout(guided, now: date); state = store.state }
+                catch { self.error = error.localizedDescription }
+            }
+        }
+        if active { refresh() }
+        synchronizeSurfaces(appIsActive: active)
+    }
+    func synchronizeSurfaces(appIsActive: Bool? = nil, forceSnapshot: Bool = false) {
+        guard !isUITesting else { return }
+        widgetPublisher.publish(model: self, force: forceSnapshot)
+        WorkoutActivityCoordinator.shared.synchronize(guided: store == nil ? nil : state.guidedWorkout,
+            appIsActive: appIsActive ?? (UIApplication.shared.applicationState == .active),
+            enabled: state.liveActivityEnabled && store != nil, restAlertsEnabled: state.restAlertsEnabled, now: now)
+    }
+    func openWidgetURL(_ url: URL) {
+        guard let destination = GoofyWidgetLink.destination(for: url) else { return }
+        widgetDestination = destination; widgetRouteRevision += 1
+    }
+    @available(iOS 17.0, *) func performWidgetWaterAction(_ action: WidgetWaterAction) throws {
+        guard !isUITesting, UIApplication.shared.isProtectedDataAvailable else { throw WidgetWaterIntentError.openApp }
+        if store == nil { load() }
+        guard let store, loadError == nil else { throw WidgetWaterIntentError.unavailable }
+        let date = Date()
+        if action == .add { try store.logWater(now: date) } else { try store.undoWater(now: date) }
+        state = store.state; now = date
+        synchronizeSurfaces(forceSnapshot: true)
     }
     var calendar: Calendar {
         var value = Calendar(identifier: .gregorian)

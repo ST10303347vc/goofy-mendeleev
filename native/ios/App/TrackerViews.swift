@@ -105,7 +105,7 @@ struct DayProgressPanel: View {
             }
             .clipped()
 
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: showFitness && height != nil ? 6 : 10) {
                 HStack(alignment: .center, spacing: 8) {
                     Text(trackerDateText("EEE, MMM d").uppercased())
                         .font(.system(size: 10, weight: .semibold, design: .monospaced))
@@ -124,7 +124,7 @@ struct DayProgressPanel: View {
                         .tracking(-1.2)
                         .foregroundStyle(GoofyTheme.ink)
                         .accessibilityIdentifier("dashboardClock")
-                    if onOpenTools != nil { Color.clear.frame(width: 44, height: 44).accessibilityHidden(true) }
+                    if onOpenTools != nil { Color.clear.frame(width: 44, height: showFitness ? 28 : 44).accessibilityHidden(true) }
                 }
 
                 DesktopProgressRow(

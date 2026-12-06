@@ -38,8 +38,22 @@ the daily cap. A named accessibility action opens details without holding. Selec
 completion indicators share one swipeable priority surface with one All tasks action. Home fits the mini
 without scrolling at default text size. Accessibility text can overflow.
 
-Dynamic Island support is reserved for the next design round as requested
-on 6 December 2026. This dashboard revision does not include a Live Activity.
+## iOS widgets and live workouts
+
+Goofy includes two Home Screen widgets, Your progress and Body & water.
+Both offer medium and large sizes. The fitness preference changes the bars
+in the app and widget without changing records. Tap a panel to open its
+details. On iOS 17 and later the vertical water meter logs 150 mL directly.
+Undo uses the same tracker rules. On iOS 16, open Water to log inside Goofy.
+
+Both targets need the App Group group.com.goofy.tracker.ios. Register the
+extension com.goofy.tracker.ios.widgets and provision both bundle IDs with
+the same group before installing on hardware. Only a display summary is
+shared. WidgetKit controls the actual refresh cadence. Lock Screen workout
+activities are opt-in on iOS 16.2 and later and appear on Dynamic Island
+where available. Live rest can continue away from the app. Active work
+pauses when leaving, and a completed background rest waits for Resume.
+Rest-end alerts are separately opt-in local notifications. There is no push service.
 
 The weekly workout template uses the starting week of the desktop plan in
 `packages/core/src/scoring/training.ts`. Players can schedule and log local

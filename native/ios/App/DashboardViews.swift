@@ -81,7 +81,8 @@ struct TodayScreen: View {
             }
         }
         .background { HydrationBackground(fraction: min(1, Double(waterAmount) / 4_500)).ignoresSafeArea() }
-        .onAppear { if selectedPriority == nil { selectedPriority = priorityIDs.first } }
+        .onAppear { if selectedPriority == nil { selectedPriority = priorityIDs.first }; resolveWidgetDestination() }
+        .onChange(of: model.widgetRouteRevision) { _ in resolveWidgetDestination() }
         .onChange(of: priorityIDs) { ids in if selectedPriority.map({ !ids.contains($0) }) ?? true { selectedPriority = ids.first } }
         .onChange(of: workoutOccurrence) { _ in if popup == .workout { popup = nil } }
         .onChange(of: popup) { value in popupTitleFocused = value != nil }
@@ -89,11 +90,28 @@ struct TodayScreen: View {
             Button("Discard progress", role: .destructive) { model.perform { try $0.discardWorkoutProgress(session: next.session, day: workoutDay) } }
             Button("Keep progress", role: .cancel) {}
         } message: { Text("Clears its set counts and timer. No workout is logged and points and muscles stay unchanged.") }
-        .sheet(item: $route) { destination in toolSheet(destination) }
-        .sheet(isPresented: $addingTask) { TaskEditor(model: model) }
-        .fullScreenCover(item: $guidedWorkoutTarget) { target in GuidedWorkoutView(model: model, session: target.session, scheduledDay: target.day) }
-        .sheet(item: $workoutReview) { target in
+        .sheet(item: $route, onDismiss: resolveWidgetDestination) { destination in toolSheet(destination) }
+        .sheet(isPresented: $addingTask, onDismiss: resolveWidgetDestination) { TaskEditor(model: model) }
+        .fullScreenCover(item: $guidedWorkoutTarget, onDismiss: resolveWidgetDestination) { target in GuidedWorkoutView(model: model, session: target.session, scheduledDay: target.day) }
+        .sheet(item: $workoutReview, onDismiss: resolveWidgetDestination) { target in
             NavigationStack { WorkoutLogSheet(model: model, session: target.session, scheduledDay: target.day, completesRemainingExercises: target.completeRemaining) }
+        }
+    }
+
+    private func resolveWidgetDestination() {
+        guard let destination = model.widgetDestination else { return }
+        if destination == .workoutResume && guidedWorkoutTarget != nil { model.widgetDestination = nil; return }
+        // Navigation requests wait for the person to finish an editor, review or active timer.
+        guard route == nil, !addingTask, guidedWorkoutTarget == nil, workoutReview == nil else { return }
+        model.widgetDestination = nil; actionsOpen = false; popup = nil
+        switch destination {
+        case .progress: popup = .progress
+        case .body: route = .health
+        case .water: popup = .water
+        case .workoutResume:
+            if let guided = model.state.guidedWorkout {
+                guidedWorkoutTarget = GuidedWorkoutTarget(session: guided.session, day: guided.scheduledDay)
+            } else { popup = .workout }
         }
     }
 
@@ -106,7 +124,7 @@ struct TodayScreen: View {
 
     @ViewBuilder private func content(side: CGFloat, panelHeight: CGFloat?, detailHeight: CGFloat) -> some View {
         VStack(spacing: 12) {
-            DayProgressPanel(model: model, height: panelHeight, onOpenTools: { actionsOpen = false; route = .tools }, onOpenProgress: { actionsOpen = false; popup = .progress }, surfaceOpacity: 0.6)
+            DayProgressPanel(model: model, height: panelHeight, onOpenTools: { actionsOpen = false; route = .tools }, onOpenProgress: { actionsOpen = false; popup = .progress }, showFitness: model.state.fitnessVisible, surfaceOpacity: 0.6)
             nextWorkoutLine
             HStack(alignment: .top, spacing: 10) {
                 priorityPager.frame(width: side, height: typeSize.isAccessibilitySize ? max(900, side + 12 + detailHeight) : side + 12 + detailHeight)
@@ -210,9 +228,22 @@ struct TodayScreen: View {
         case .progress:
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    DayProgressPanel(model: model, showFitness: true)
+                    HStack {
+                        Text("Fitness visibility").font(.caption)
+                        Spacer()
+                        Button {
+                            model.perform { try $0.setFitnessVisible(!model.state.fitnessVisible) }
+                        } label: {
+                            Label(model.state.fitnessVisible ? "Shown" : "Hidden", systemImage: model.state.fitnessVisible ? "checkmark.square" : "square")
+                                .font(.caption.weight(.medium)).padding(10).frame(minHeight: 44).contentShape(Rectangle())
+                                .overlay(Rectangle().stroke(GoofyTheme.line))
+                        }.buttonStyle(.plain).accessibilityLabel("Show fitness progress")
+                            .accessibilityValue(model.state.fitnessVisible ? "On" : "Off")
+                            .accessibilityIdentifier("progressFitnessToggle")
+                    }
+                    DayProgressPanel(model: model, showFitness: model.state.fitnessVisible)
                     Text("Goal · 1,000 points").font(.caption)
-                    Text("Fitness goal · 189 workouts this year. Counts use local logs only.").font(.caption).foregroundStyle(GoofyTheme.muted)
+                    if model.state.fitnessVisible { Text("Fitness goal · 189 workouts this year. Counts use local logs only.").font(.caption).foregroundStyle(GoofyTheme.muted) }
                 }.padding(16)
             }
         case .workout: EmptyView()

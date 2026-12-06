@@ -41,11 +41,14 @@ public struct TrackerState: Codable, Equatable, Sendable {
     public var lastRefreshDay: String?
     public var calendarTimeZoneIdentifier: String?
     public var privacyMigrationNotice = false
+    public var fitnessVisible = true
+    public var liveActivityEnabled = false
+    public var restAlertsEnabled = false
     public var guidedWorkout: GuidedWorkoutState?
     public init() {}
 
     enum CodingKeys: String, CodingKey {
-        case schemaVersion, tasks, habits, waterML, reflections, history, workoutExerciseProgress, muscleLogs, points, lastRefreshDay, calendarTimeZoneIdentifier, privacyMigrationNotice, guidedWorkout
+        case schemaVersion, tasks, habits, waterML, reflections, history, workoutExerciseProgress, muscleLogs, points, lastRefreshDay, calendarTimeZoneIdentifier, privacyMigrationNotice, guidedWorkout, fitnessVisible, liveActivityEnabled, restAlertsEnabled
     }
 
     public init(from decoder: Decoder) throws {
@@ -62,6 +65,9 @@ public struct TrackerState: Codable, Equatable, Sendable {
         lastRefreshDay = try c.decodeIfPresent(String.self, forKey: .lastRefreshDay)
         calendarTimeZoneIdentifier = try c.decodeIfPresent(String.self, forKey: .calendarTimeZoneIdentifier)
         privacyMigrationNotice = try c.decodeIfPresent(Bool.self, forKey: .privacyMigrationNotice) ?? false
+        fitnessVisible = try c.decodeIfPresent(Bool.self, forKey: .fitnessVisible) ?? true
+        liveActivityEnabled = try c.decodeIfPresent(Bool.self, forKey: .liveActivityEnabled) ?? false
+        restAlertsEnabled = try c.decodeIfPresent(Bool.self, forKey: .restAlertsEnabled) ?? false
         guidedWorkout = try c.decodeIfPresent(GuidedWorkoutState.self, forKey: .guidedWorkout)
     }
 }
@@ -120,7 +126,7 @@ public enum TrackerError: LocalizedError {
         return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 12))
     }
 
-    public static func dayKey(_ date: Date, calendar: Calendar = .current) -> String {
+    nonisolated public static func dayKey(_ date: Date, calendar: Calendar = .current) -> String {
         var gregorian = Calendar(identifier: .gregorian); gregorian.timeZone = calendar.timeZone
         let c = gregorian.dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!)
@@ -145,7 +151,7 @@ public enum TrackerError: LocalizedError {
     }
     public func water(now: Date = Date()) -> Int { state.waterML[dayKey(now)] ?? 0 }
 
-    public static func yearProgress(now: Date, calendar: Calendar = .current) -> Double {
+    nonisolated public static func yearProgress(now: Date, calendar: Calendar = .current) -> Double {
         var gregorian = Calendar(identifier: .gregorian); gregorian.timeZone = calendar.timeZone
         let calendar = gregorian
         let year = calendar.component(.year, from: now)
@@ -157,7 +163,7 @@ public enum TrackerError: LocalizedError {
         return min(100.0, max(0.0, raw))
     }
 
-    public static func dayProgress(now: Date, calendar: Calendar = .current) -> Double {
+    nonisolated public static func dayProgress(now: Date, calendar: Calendar = .current) -> Double {
         let startOfDay = calendar.startOfDay(for: now)
         guard let startOfNextDay = calendar.date(byAdding: .day, value: 1, to: startOfDay) else { return 0 }
         let total = startOfNextDay.timeIntervalSince(startOfDay)
@@ -166,11 +172,11 @@ public enum TrackerError: LocalizedError {
         return min(1.0, max(0.0, raw))
     }
 
-    public static func personalProgress(points: Int, target: Int = 1_000) -> Double {
+    nonisolated public static func personalProgress(points: Int, target: Int = 1_000) -> Double {
         min(100.0, max(0.0, Double(points) * 100.0 / Double(max(1, target))))
     }
 
-    public static func formatWaterLiters(_ ml: Int) -> String {
+    nonisolated public static func formatWaterLiters(_ ml: Int) -> String {
         let liters = Double(ml) / 1000.0
         let roundedHundredths = (liters * 100.0).rounded() / 100.0
         let formatted = String(format: "%.2f", roundedHundredths)
@@ -295,6 +301,14 @@ public enum TrackerError: LocalizedError {
         try transact(now) { next in
             next.reflections.removeValue(forKey: day)
             next.history.removeAll { $0.kind == "reflection" && ($0.journalDay == day || dayKey($0.date) == day) }
+        }
+    }
+    public func setFitnessVisible(_ visible: Bool, now: Date = Date()) throws { try transact(now) { $0.fitnessVisible = visible } }
+    public func setRestAlertsEnabled(_ enabled: Bool, now: Date = Date()) throws { try transact(now) { $0.restAlertsEnabled = enabled } }
+    public func setLiveActivityEnabled(_ enabled: Bool, now: Date = Date()) throws {
+        try transact(now) { next in
+            next.liveActivityEnabled = enabled
+            if !enabled, var guided = next.guidedWorkout { guided.isPaused = true; guided.restDeadline = nil; next.guidedWorkout = guided }
         }
     }
     public func acknowledgePrivacyMigration(now: Date = Date()) throws { try transact(now) { $0.privacyMigrationNotice = false } }
@@ -446,7 +460,7 @@ public enum TrackerError: LocalizedError {
     public func saveGuidedWorkout(_ guided: GuidedWorkoutState?, now: Date = Date()) throws {
         if let guided {
             if let existing = state.guidedWorkout { guard existing.session == guided.session, existing.scheduledDay == guided.scheduledDay else { throw TrackerError.invalidData } }
-            guard guided.isValid, isWorkoutOccurrence(guided.session, day: guided.scheduledDay, now: now, state: state),
+            guard guided.isValid, (guided.restDeadline == nil || state.liveActivityEnabled), isWorkoutOccurrence(guided.session, day: guided.scheduledDay, now: now, state: state),
                   !GoofyTrainingPlan.completed(guided.session, day: guided.scheduledDay, state: state) else { throw TrackerError.invalidData }
         }
         try transact(now) { $0.guidedWorkout = guided }
@@ -487,7 +501,7 @@ public enum TrackerError: LocalizedError {
         try transact(now) { next in
             try WorkoutTracking.apply(&next, session: session, day: day, exerciseID: exerciseID, action: action)
             if var guided = next.guidedWorkout, guided.session == session, guided.scheduledDay == day {
-                guided.phase = .review; guided.isPaused = true
+                guided.phase = .review; guided.isPaused = true; guided.restDeadline = nil
                 guided.proposedSets = Dictionary(uniqueKeysWithValues: session.exercises.map { exercise in
                     (exercise.id, WorkoutTracking.progress(state: next, session: session, day: day, exercise: exercise).status.completedSets)
                 })
@@ -645,7 +659,8 @@ public enum TrackerError: LocalizedError {
               value.history.allSatisfy({ finite($0.date) && $0.title.count <= 1_000 && $0.detail.count <= 20_000 && ($0.journalDay.map(validWorkoutDay) ?? true) }),
               value.tasks.allSatisfy({ ($0.completedAt.map(finite) ?? true) && $0.title.count <= 1_000 && $0.notes.count <= 20_000 }),
               value.muscleLogs.values.allSatisfy({ $0.count <= 20_000 && $0.allSatisfy(finite) }),
-              value.guidedWorkout?.isValid ?? true, Set(value.tasks.map(\.id)).count == value.tasks.count,
+              value.guidedWorkout?.isValid ?? true,
+              value.guidedWorkout?.restDeadline == nil || value.liveActivityEnabled, Set(value.tasks.map(\.id)).count == value.tasks.count,
               Set(value.habits.map(\.id)).count == value.habits.count,
               Set(value.history.map(\.id)).count == value.history.count,
               value.waterML.values.allSatisfy({ $0 >= 0 && $0 <= 4_500 && $0 % 150 == 0 }),

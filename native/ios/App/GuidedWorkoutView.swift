@@ -4,7 +4,7 @@ import GoofyCore
 import AVFoundation
 import UIKit
 
-/// Foreground-only guided intervals. Leaving the screen or interrupting the app pauses it.
+/// Work stays in the foreground. Opted-in background rest uses a saved deadline.
 struct GuidedWorkoutView: View {
     @ObservedObject var model: GoofyModel
     let session: WorkoutSession
@@ -22,6 +22,8 @@ struct GuidedWorkoutView: View {
     @State private var logReview = false
     @State private var discard = false
     @State private var previousIdleSetting = false
+    @State private var requestingRestAlerts = false
+    @State private var restAlertMessage: String?
     @State private var lastTick = ContinuousClock.now
     @State private var checkpoint = ContinuousClock.now
     @StateObject private var cue = GuidedCuePlayer()
@@ -65,11 +67,11 @@ struct GuidedWorkoutView: View {
                     }
                     if let guided {
                         if guided.phase == .review { review(guided) }
-                        else if typeSize.isAccessibilitySize || verticalSizeClass == .compact {
+                        else if typeSize.isAccessibilitySize || verticalSizeClass == .compact || guided.isPaused {
                             ScrollView { interval(guided).frame(minHeight: max(350, geometry.size.height - 140)) }
                         } else { interval(guided) }
                     } else if typeSize.isAccessibilitySize || verticalSizeClass == .compact { ScrollView { setup } }
-                    else { setup }
+                    else { ScrollView { setup } }
                 }.padding(22).frame(maxWidth: 560).frame(maxWidth: .infinity, maxHeight: .infinity)
             }.foregroundStyle(ink)
         }
@@ -77,12 +79,19 @@ struct GuidedWorkoutView: View {
         .onAppear {
             previousIdleSetting = UIApplication.shared.isIdleTimerDisabled
             if var saved = model.state.guidedWorkout, saved.session == session, saved.scheduledDay == scheduledDay {
-                saved.isPaused = true; saved.mergeActualProgress(model.state); guided = saved; persist()
+                if saved.restDeadline != nil && model.state.liveActivityEnabled { saved.reconcileBackgroundRest(now: Date()) }
+                else { saved.isPaused = true; saved.restDeadline = nil }
+                saved.mergeActualProgress(model.state); guided = saved; persist()
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { _ in pause() }
-        .onChange(of: scenePhase) { phase in if phase != .active { pause() } }
-        .onDisappear { pause(); cue.stop(); UIApplication.shared.isIdleTimerDisabled = previousIdleSetting }
+        .onChange(of: scenePhase) { phase in
+            if phase != .active { backgroundWorkout() }
+            else if let saved = model.state.guidedWorkout, saved.session == session, saved.scheduledDay == scheduledDay {
+                var restored = saved; restored.reconcileBackgroundRest(now: Date()); guided = restored; lastTick = ContinuousClock.now
+            }
+        }
+        .onDisappear { if scenePhase == .active { pause() } else { backgroundWorkout() }; cue.stop(); UIApplication.shared.isIdleTimerDisabled = previousIdleSetting }
         .onChange(of: guided?.isPaused) { _ in UIApplication.shared.isIdleTimerDisabled = (guided?.isPaused == false && guided?.phase != .review) ? true : previousIdleSetting }
         .onChange(of: guided?.phase) { phase in
             UIApplication.shared.isIdleTimerDisabled = (guided?.isPaused == false && phase != .review) ? true : previousIdleSetting
@@ -93,6 +102,14 @@ struct GuidedWorkoutView: View {
         .onReceive(timer) { _ in
             let now = ContinuousClock.now
             guard scenePhase == .active, var value = guided, !value.isPaused, value.phase != .review else { return }
+            if value.restDeadline != nil {
+                let previous = value
+                value.reconcileBackgroundRest(now: Date()); lastTick = now
+                guard value != previous else { return }
+                guided = value
+                if value.phase != previous.phase || checkpoint.duration(to: now) >= .seconds(15) { persist(); checkpoint = now }
+                return
+            }
             let elapsed = Int(lastTick.duration(to: now).components.seconds)
             guard elapsed > 0 else { return }
             guard elapsed <= 3 else { pause(); return }
@@ -123,6 +140,7 @@ struct GuidedWorkoutView: View {
             Spacer(minLength: 0)
             Stepper("Seconds per set: \(seconds)", value: $seconds, in: 15...600, step: 15).accessibilityIdentifier("guidedSetDuration")
             Stepper("Both sides: \(bothSides) seconds", value: $bothSides, in: 15...600, step: 15).accessibilityIdentifier("guidedBothDuration")
+            activityPreference
             Toggle("Sound cues", isOn: $sounds).accessibilityIdentifier("guidedSounds")
             if sounds { Toggle("Spoken cues", isOn: $voiceCues) }
             Text("Move at your own pace. Skip passes over an interval. Review the estimated sets before saving. Sound respects Silent mode.").font(.subheadline).foregroundStyle(GoofyTheme.muted)
@@ -132,9 +150,32 @@ struct GuidedWorkoutView: View {
                     secondsPerSet: seconds, secondsBothSides: bothSides, soundEnabled: sounds, voiceEnabled: voiceCues)
                 guard value.isValid else { return }
                 value.isPaused = false; guided = value; lastTick = ContinuousClock.now
-                if persist() { playCue() } else { guided = nil }
+                if persist() { startActivity(); playCue() } else { guided = nil }
             }.buttonStyle(GuidedPrimaryStyle()).accessibilityIdentifier("guidedStart")
             Text("No points or muscles change automatically.").font(.caption).foregroundStyle(GoofyTheme.muted)
+        }
+    }
+    private var activityPreference: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Toggle("Lock Screen workout", isOn: Binding(get: { model.state.liveActivityEnabled }, set: { enabled in
+                model.perform { try $0.setLiveActivityEnabled(enabled) }
+            })).disabled(!WorkoutActivityCoordinator.isAvailable && !model.state.liveActivityEnabled)
+                .accessibilityIdentifier("guidedLiveActivityToggle")
+            Text(WorkoutActivityCoordinator.isAvailable ? "Shows phase, set and time. Rest can continue when locked. Work pauses." : "Live Activities are unavailable or disabled in iPhone settings.")
+                .font(.caption).foregroundStyle(GoofyTheme.muted)
+            if model.state.liveActivityEnabled {
+                Toggle("Rest-end alert", isOn: Binding(get: { model.state.restAlertsEnabled }, set: { enabled in
+                    if !enabled { model.perform { try $0.setRestAlertsEnabled(false) }; return }
+                    requestingRestAlerts = true
+                    Task { @MainActor in
+                        let allowed = await WorkoutActivityCoordinator.shared.requestRestAlertPermission()
+                        model.perform { try $0.setRestAlertsEnabled(allowed) }
+                        restAlertMessage = allowed ? nil : "Allow notifications in iPhone settings to receive rest alerts."
+                        requestingRestAlerts = false
+                    }
+                })).disabled(requestingRestAlerts).accessibilityIdentifier("guidedRestAlertToggle")
+                Text(restAlertMessage ?? "Optional notification when a background rest ends.").font(.caption).foregroundStyle(GoofyTheme.muted)
+            }
         }
     }
     private func interval(_ value: GuidedWorkoutState) -> some View {
@@ -159,7 +200,8 @@ struct GuidedWorkoutView: View {
             }
             Spacer(minLength: 8)
             if value.isPaused {
-                Button("Resume") { guided?.isPaused = false; lastTick = ContinuousClock.now; persist() }
+                activityPreference
+                Button("Resume") { guided?.isPaused = false; guided?.restDeadline = nil; lastTick = ContinuousClock.now; if persist() { startActivity() } }
                     .buttonStyle(GuidedPrimaryStyle()).accessibilityIdentifier("guidedResume")
                 Button("End and review") { guided?.review(); persist(); cue.stop() }.buttonStyle(GuidedSecondaryStyle(ink: ink)).accessibilityIdentifier("guidedEnd")
                 Button("Discard progress", role: .destructive) { discard = true }.buttonStyle(GuidedSecondaryStyle(ink: ink)).accessibilityIdentifier("guidedDiscard")
@@ -213,14 +255,27 @@ struct GuidedWorkoutView: View {
     @discardableResult private func persist() -> Bool {
         guard let guided else { return false }
         let saved = model.perform { try $0.saveGuidedWorkout(guided) }
-        if !saved { self.guided?.isPaused = true }
+        if !saved {
+            self.guided?.isPaused = true; self.guided?.restDeadline = nil
+            WorkoutActivityCoordinator.shared.synchronize(guided: self.guided, appIsActive: scenePhase == .active,
+                enabled: model.state.liveActivityEnabled, restAlertsEnabled: model.state.restAlertsEnabled)
+        }
         return saved
     }
     private func pause() {
         guard guided != nil, model.state.guidedWorkout?.session.id == session.id,
               model.state.guidedWorkout?.scheduledDay == scheduledDay,
               !GoofyTrainingPlan.completed(session, day: scheduledDay, state: model.state) else { cue.stop(); return }
-        guided?.isPaused = true; persist(); cue.stop()
+        guided?.isPaused = true; guided?.restDeadline = nil; persist(); cue.stop()
+    }
+    private func backgroundWorkout() {
+        guard var value = guided, model.state.guidedWorkout?.session.id == session.id else { return }
+        value.prepareForBackground(allowRest: model.state.liveActivityEnabled, now: Date())
+        guided = value; persist(); cue.stop()
+    }
+    private func startActivity() {
+        WorkoutActivityCoordinator.shared.synchronize(guided: guided, appIsActive: scenePhase == .active,
+            enabled: model.state.liveActivityEnabled, restAlertsEnabled: model.state.restAlertsEnabled, allowStart: true)
     }
     private func saveActual() -> Bool {
         guard let guided else { return false }

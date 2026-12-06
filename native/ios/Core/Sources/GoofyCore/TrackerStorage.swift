@@ -215,7 +215,8 @@ enum BackupValidation {
         if version == 2 {
             guard let zone = raw["calendarTimeZoneIdentifier"] as? String, TimeZone(identifier: zone) != nil else { throw TrackerError.invalidData }
         }
-        try keys(raw, allowed: required.union(["lastRefreshDay", "muscleLogs", "workoutExerciseProgress", "guidedWorkout", "calendarTimeZoneIdentifier", "privacyMigrationNotice"]))
+        try keys(raw, allowed: required.union(["lastRefreshDay", "muscleLogs", "workoutExerciseProgress", "guidedWorkout", "calendarTimeZoneIdentifier", "privacyMigrationNotice", "fitnessVisible", "liveActivityEnabled", "restAlertsEnabled"]))
+        for key in ["fitnessVisible", "liveActivityEnabled", "restAlertsEnabled"] where raw[key] is NSNull { throw TrackerError.invalidData }
         for value in raw["tasks"] as? [[String: Any]] ?? [] { try keys(value, allowed: ["id", "title", "notes", "parentID", "repeatInterval", "priority", "completed", "completedAt", "completionPoints"]) }
         for value in raw["habits"] as? [[String: Any]] ?? [] { try keys(value, allowed: ["id", "title", "checkIns"]) }
         for value in raw["history"] as? [[String: Any]] ?? [] { try activity(value) }
@@ -227,7 +228,7 @@ enum BackupValidation {
                 _ = try object(undo["previous"], allowed: ["completedSets", "isComplete"])
             }
         }
-        if let guide = try object(raw["guidedWorkout"], allowed: ["session", "scheduledDay", "phase", "exerciseIndex", "setNumber", "remainingSeconds", "durationSeconds", "secondsPerSet", "secondsBothSides", "soundEnabled", "proposedSets", "skippedIntervals", "elapsedSeconds", "isPaused", "voiceEnabled"]) { try session(guide["session"]) }
+        if let guide = try object(raw["guidedWorkout"], allowed: ["session", "scheduledDay", "phase", "exerciseIndex", "setNumber", "remainingSeconds", "durationSeconds", "secondsPerSet", "secondsBothSides", "soundEnabled", "proposedSets", "skippedIntervals", "elapsedSeconds", "isPaused", "voiceEnabled", "restDeadline"]) { try session(guide["session"]) }
     }
     static func activity(_ value: [String: Any]) throws {
         try keys(value, allowed: ["id", "date", "title", "detail", "points", "kind", "workout", "subjectID", "journalDay"])
