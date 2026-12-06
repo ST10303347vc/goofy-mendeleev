@@ -51,40 +51,64 @@ struct GoofyProgressWidgetView: View {
     var body: some View {
         Group {
             if entry.hasData {
-                VStack(alignment: .leading, spacing: large ? 22 : 0) {
-                    HStack(alignment: .top, spacing: large ? 18 : 14) {
-                        dateSquare.frame(width: large ? 126 : 120, height: large ? 126 : 120)
-                        VStack(spacing: large ? 15 : 11) {
-                            progressRow("Year progress", value: entry.yearProgress, color: WidgetPalette.year)
-                            progressRow("Your progress", value: entry.snapshot.personalProgress, color: WidgetPalette.personal)
-                            if let fitness = currentFitness { progressRow("Fitness", value: fitness, color: WidgetPalette.fitness) }
-                        }.frame(maxWidth: .infinity).frame(height: large ? 126 : 120)
-                    }
-                    if large {
-                        Rectangle().fill(WidgetPalette.ink.opacity(0.18)).frame(height: 1)
-                        HStack(alignment: .top) {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text("\(entry.snapshot.points.formatted()) points").font(.title3.monospaced())
-                                Text("Goal · 1,000 points").font(.caption).foregroundStyle(WidgetPalette.muted)
-                            }
-                            Spacer(minLength: 8)
-                            if let count = entry.snapshot.completedWorkouts, currentFitness != nil {
-                                VStack(alignment: .trailing, spacing: 6) {
-                                    Text("\(count) workouts").font(.title3.monospaced())
-                                    Text("Year goal · 189").font(.caption).foregroundStyle(WidgetPalette.muted)
+                if large {
+                    VStack(alignment: .leading, spacing: large ? 22 : 0) {
+                        HStack(alignment: .top, spacing: large ? 18 : 14) {
+                            dateSquare.frame(width: large ? 126 : 120, height: large ? 126 : 120)
+                            VStack(spacing: large ? 15 : 11) {
+                                progressRow("Year progress", value: entry.yearProgress, color: WidgetPalette.year)
+                                progressRow("Your progress", value: entry.snapshot.personalProgress, color: WidgetPalette.personal)
+                                if let fitness = currentFitness { progressRow("Fitness", value: fitness, color: WidgetPalette.fitness) }
+                            }.frame(maxWidth: .infinity).frame(height: large ? 126 : 120)
+                        }
+                        if large {
+                            Rectangle().fill(WidgetPalette.ink.opacity(0.18)).frame(height: 1)
+                            HStack(alignment: .top) {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Text("\(entry.snapshot.points.formatted()) points").font(.title3.monospaced())
+                                    Text("Goal · 1,000 points").font(.caption).foregroundStyle(WidgetPalette.muted)
+                                }
+                                Spacer(minLength: 8)
+                                if let count = entry.snapshot.completedWorkouts, currentFitness != nil {
+                                    VStack(alignment: .trailing, spacing: 6) {
+                                        Text("\(count) workouts").font(.title3.monospaced())
+                                        Text("Year goal · 189").font(.caption).foregroundStyle(WidgetPalette.muted)
+                                    }
                                 }
                             }
+                            Spacer(minLength: 0)
+                            Text(entry.snapshot.isStale(at: entry.date) ? "Open Goofy to refresh saved values" : "On this iPhone · updated \(entry.label("Hm", date: entry.snapshot.recordedAt))")
+                                .font(.caption2).foregroundStyle(WidgetPalette.muted)
                         }
-                        Spacer(minLength: 0)
-                        Text(entry.snapshot.isStale(at: entry.date) ? "Open Goofy to refresh saved values" : "On this iPhone · updated \(entry.label("Hm", date: entry.snapshot.recordedAt))")
-                            .font(.caption2).foregroundStyle(WidgetPalette.muted)
                     }
-                }
+                } else { mediumContent }
             } else { WidgetEmptyState(title: "Your progress", symbol: "chart.bar.xaxis") }
         }.padding(large ? 18 : 13)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: large ? .topLeading : .leading)
             .background { if previewFamily != nil { ProgressDayBackground(entry: entry) } }
             .foregroundStyle(WidgetPalette.ink).privacySensitive()
+    }
+    private var mediumContent: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("\(entry.label("EEEE").uppercased(with: .current)) \(squareDate.uppercased(with: .current))")
+                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .padding(.horizontal, 7).padding(.vertical, 4)
+                    .overlay(Rectangle().stroke(WidgetPalette.ink.opacity(0.85), lineWidth: 1))
+                Spacer(minLength: 0)
+            }
+            VStack(spacing: 0) {
+                progressRow("Year progress", value: entry.yearProgress, color: WidgetPalette.year)
+                    .frame(maxHeight: .infinity)
+                progressRow("Your progress", value: entry.snapshot.personalProgress, color: WidgetPalette.personal)
+                    .frame(maxHeight: .infinity)
+                if let fitness = currentFitness {
+                    progressRow("Fitness", value: fitness, color: WidgetPalette.fitness)
+                        .frame(maxHeight: .infinity)
+                }
+            }.frame(maxHeight: .infinity)
+        }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
     private var squareDate: String {
         let formatter = DateFormatter()
