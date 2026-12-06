@@ -124,7 +124,7 @@ struct TodayScreen: View {
 
     @ViewBuilder private func content(side: CGFloat, panelHeight: CGFloat?, detailHeight: CGFloat) -> some View {
         VStack(spacing: 12) {
-            DayProgressPanel(model: model, height: panelHeight, onOpenTools: { actionsOpen = false; route = .tools }, onOpenProgress: { actionsOpen = false; popup = .progress }, showFitness: model.state.fitnessVisible, surfaceOpacity: 0.6)
+            DayProgressPanel(model: model, height: panelHeight, onOpenTools: { actionsOpen = false; route = .tools }, onOpenProgress: { actionsOpen = false; popup = .progress }, showFitness: model.state.fitnessVisible)
             nextWorkoutLine
             HStack(alignment: .top, spacing: 10) {
                 priorityPager.frame(width: side, height: typeSize.isAccessibilitySize ? max(900, side + 12 + detailHeight) : side + 12 + detailHeight)
@@ -135,7 +135,7 @@ struct TodayScreen: View {
                             .allowsHitTesting(false).accessibilityHidden(true)
                         HStack { Text("Body"); Spacer(minLength: 0); Image(systemName: "arrow.up.right") }.font(.caption.weight(.medium))
                     }.padding(8).frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(GoofyTheme.atlasSurface.opacity(0.65)).overlay(Rectangle().stroke(GoofyTheme.line)).contentShape(Rectangle())
+                        .background(GoofyTheme.paper).overlay(Rectangle().stroke(GoofyTheme.line)).contentShape(Rectangle())
                 }.buttonStyle(.plain).foregroundStyle(GoofyTheme.ink).accessibilityLabel("Body, muscles, water and workouts").accessibilityIdentifier("dashboard-health")
                 .frame(height: side)
                 homeWaterMeter.frame(height: typeSize.isAccessibilitySize ? max(200, detailHeight - 76) : max(68, detailHeight - 76))
@@ -350,7 +350,7 @@ struct TodayScreen: View {
             } else {
                 workoutLine(showChevron: false).accessibilityIdentifier("nextWorkoutStatic")
             }
-        }.frame(minHeight: 44).background(GoofyTheme.paper.opacity(0.6)).overlay(Rectangle().stroke(GoofyTheme.line))
+        }.frame(minHeight: 44).background(GoofyTheme.paper).overlay(Rectangle().stroke(GoofyTheme.line))
     }
     private func workoutLine(showChevron: Bool) -> some View {
         Group {
@@ -413,7 +413,7 @@ struct TodayScreen: View {
                         Spacer(minLength: 0)
                         Label("All tasks", systemImage: "arrow.up.right").font(.subheadline.weight(.semibold)).foregroundStyle(GoofyTheme.ink)
                     }.padding(16).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                        .background(GoofyTheme.paper.opacity(0.6)).overlay(Rectangle().stroke(GoofyTheme.line)).contentShape(Rectangle())
+                        .background(GoofyTheme.paper).overlay(Rectangle().stroke(GoofyTheme.line)).contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityIdentifier("allTasksCard")
             } else {
                 TabView(selection: $selectedPriority) {
@@ -436,7 +436,7 @@ struct TodayScreen: View {
                                 Spacer(minLength: 0)
                                 HStack { Text("All tasks"); Spacer(); Image(systemName: "arrow.up.right") }.font(.caption.weight(.medium)).foregroundStyle(GoofyTheme.ink)
                             }.padding(16).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                                .background(GoofyTheme.paper.opacity(0.6)).overlay(Rectangle().stroke(GoofyTheme.line)).contentShape(Rectangle())
+                                .background(GoofyTheme.paper).overlay(Rectangle().stroke(GoofyTheme.line)).contentShape(Rectangle())
                         }
                         .buttonStyle(.plain).accessibilityIdentifier("priorityTaskCard")
                         .accessibilityLabel(priorityAccessibilityLabel(task, index: index))
