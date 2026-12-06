@@ -50,6 +50,7 @@ struct TodayScreen: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var route: DashboardRoute?
     @State private var addingTask = false
+    @State private var loggingWeight = false
     @State private var selectedPriority: UUID?
     @State private var actionsOpen = false
     @State private var bodyBack = false
@@ -58,6 +59,7 @@ struct TodayScreen: View {
     @State private var workoutReview: WorkoutReviewTarget?
     @State private var popup: DashboardPopup?
     @AccessibilityFocusState private var popupTitleFocused: Bool
+    @AccessibilityFocusState private var weightReturnFocused: Bool
 
     private var next: ScheduledWorkout { GoofyTrainingPlan.nextSession(state: model.state, now: model.now, calendar: model.calendar) }
     private var workoutDay: String { model.store?.dayKey(next.date) ?? GoofyStore.dayKey(next.date, calendar: model.calendar) }
@@ -88,7 +90,8 @@ struct TodayScreen: View {
                         }
                     }.frame(maxWidth: .infinity, maxHeight: .infinity)
                     missionActions.padding(16)
-                }.allowsHitTesting(popup == nil && route == nil).accessibilityHidden(popup != nil || route != nil)
+                }.allowsHitTesting(popup == nil && route == nil && !loggingWeight).accessibilityHidden(popup != nil || route != nil || loggingWeight)
+                if loggingWeight { WeightEditor(model: model) { loggingWeight = false } }
                 if let popup { centeredPopup(popup, size: geometry.size) }
                 if let route, !usesSheet(route) { centeredDestination(route, size: geometry.size) }
             }
@@ -98,6 +101,7 @@ struct TodayScreen: View {
         .onChange(of: model.widgetRouteRevision) { _ in resolveWidgetDestination() }
         .onChange(of: priorityIDs) { ids in if selectedPriority.map({ !ids.contains($0) }) ?? true { selectedPriority = ids.first } }
         .onChange(of: workoutOccurrence) { _ in if popup == .workout { popup = nil } }
+        .onChange(of: loggingWeight) { if !$0 { weightReturnFocused = true; resolveWidgetDestination() } }
         .onChange(of: popup) { value in popupTitleFocused = value != nil; if value == nil { resolveWidgetDestination() } }
         .onChange(of: route) { value in if value == nil { resolveWidgetDestination() } }
         .confirmationDialog("Discard this workout’s set progress?", isPresented: $discardWorkout, titleVisibility: .visible) {
@@ -116,7 +120,7 @@ struct TodayScreen: View {
         guard let destination = model.widgetDestination else { return }
         if destination == .workoutResume && guidedWorkoutTarget != nil { model.widgetDestination = nil; return }
         // Navigation requests wait for the person to finish an editor, review or active timer.
-        guard route == nil, !addingTask, guidedWorkoutTarget == nil, workoutReview == nil else { return }
+        guard route == nil, !loggingWeight, !addingTask, guidedWorkoutTarget == nil, workoutReview == nil else { return }
         model.widgetDestination = nil; actionsOpen = false; popup = nil
         switch destination {
         case .progress: popup = .progress
@@ -180,7 +184,7 @@ struct TodayScreen: View {
                         .accessibilityAction(named: Text("Body details")) { route = .health }
                         .accessibilityIdentifier("dashboard-health")
                         .frame(height: side)
-                    homeWaterMeter.frame(height: typeSize.isAccessibilitySize ? max(200, detailHeight - 76) : max(68, detailHeight - 76))
+                    homeWaterMeter.opacity(actionsOpen ? 0 : 1).allowsHitTesting(!actionsOpen).accessibilityHidden(actionsOpen).frame(height: typeSize.isAccessibilitySize ? max(200, detailHeight - 76) : max(68, detailHeight - 76))
                     Color.clear.frame(height: 64).accessibilityHidden(true)
                 }
             }
@@ -427,6 +431,7 @@ struct TodayScreen: View {
     private var missionActions: some View {
         VStack(alignment: .trailing, spacing: 10) {
             if actionsOpen {
+                Button { actionsOpen = false; loggingWeight = true } label: { Label("Log weight", systemImage: "scalemass").padding(12).background(GoofyTheme.paper).overlay(Rectangle().stroke(GoofyTheme.ink)) }.buttonStyle(.plain).accessibilityIdentifier("dashboardLogWeight")
                 Button { actionsOpen = false; addingTask = true } label: { Label("Add mission", systemImage: "plus").padding(12).background(GoofyTheme.paper).overlay(Rectangle().stroke(GoofyTheme.ink)) }
                     .buttonStyle(.plain).accessibilityIdentifier("dashboardAddButton")
             }
@@ -441,7 +446,7 @@ struct TodayScreen: View {
                         Rectangle().frame(width: 1, height: 24)
                     }.rotationEffect(.degrees(actionsOpen ? 45 : 0))
                         .foregroundStyle(GoofyTheme.paper).frame(width: 56, height: 56).background(GoofyTheme.ink).contentShape(Rectangle())
-                }.buttonStyle(.plain).accessibilityLabel("Mission actions").accessibilityValue(actionsOpen ? "Expanded" : "Collapsed").accessibilityIdentifier("dashboardFAB")
+                }.buttonStyle(.plain).accessibilityLabel("Mission actions").accessibilityValue(actionsOpen ? "Expanded" : "Collapsed").accessibilityIdentifier("dashboardFAB").accessibilityFocused($weightReturnFocused)
             }
         }.foregroundStyle(GoofyTheme.ink)
     }

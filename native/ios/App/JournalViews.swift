@@ -406,7 +406,7 @@ struct AboutScreen: View {
         .alert("Erase archive and workout records?", isPresented: $erasingArchive) {
             Button("Cancel", role: .cancel) {}
             Button("Erase archive", role: .destructive) { model.perform { try $0.eraseActivityHistory() } }
-        } message: { Text("Removes archive receipts, planned and completed workouts, guided sessions, tracked sets and fitness progress. Tasks, habits, points, journal entries, water and muscle logs remain." + model.retentionWarning) }
+        } message: { Text("Removes archive receipts, planned and completed workouts, guided sessions, tracked sets and fitness progress. Tasks, habits, points, journal entries, water, muscle logs, weight measurements and weight target remain." + model.retentionWarning) }
         .fileExporter(isPresented: $exporting, document: backup, contentType: .json, defaultFilename: "goofy-iphone-backup") { result in
             if case .failure(let error) = result { model.error = error.localizedDescription }
         }

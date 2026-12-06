@@ -1,0 +1,77 @@
+import XCTest
+
+final class WeightUITests: XCTestCase {
+    private func launch(token: String = UUID().uuidString, fixture: Bool = false) -> XCUIApplication {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-goofy-ui-testing", token] + (fixture ? ["-goofy-weight-fixture"] : [])
+        app.launch(); XCTAssertTrue(app.buttons["dashboardFAB"].waitForExistence(timeout: 20)); return app
+    }
+    private func capture(_ app: XCUIApplication, _ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot()); attachment.name = name; attachment.lifetime = .keepAlways; add(attachment)
+    }
+    func testLogWeightCancelUnitsRestartAndDelete() {
+        let token = UUID().uuidString
+        let app = launch(token: token)
+        app.buttons["dashboardFAB"].tap(); capture(app, "Weight-plus-menu")
+        app.buttons["dashboardLogWeight"].tap()
+        XCTAssertTrue(app.textFields["weightAmount"].waitForExistence(timeout: 5)); capture(app, "Weight-log-editor")
+        XCTAssertFalse(app.buttons["weightSave"].isEnabled)
+        app.textFields["weightAmount"].tap(); app.textFields["weightAmount"].typeText("80")
+        app.buttons["weightDate"].tap()
+        XCTAssertTrue(app.datePickers["weightDatePicker"].waitForExistence(timeout: 5))
+        let day = Calendar.current.component(.day, from: Date())
+        let wheel = app.pickerWheels.matching(NSPredicate(format: "value == %@", String(day))).firstMatch
+        if day > 1 { XCTAssertTrue(wheel.exists); wheel.adjust(toPickerWheelValue: String(day - 1)) }
+        capture(app, "Weight-date-picker")
+        XCTAssertTrue(app.buttons["weightDateDone"].isHittable)
+        app.buttons["weightDateDone"].tap()
+        XCTAssertEqual(app.textFields["weightAmount"].value as? String, "80")
+        app.textFields["weightAmount"].tap()
+        capture(app, "Weight-keyboard-clearance")
+        app.buttons["weightUnit-lb"].tap()
+        XCTAssertTrue(app.textFields["weightAmount"].value as? String == "176.37")
+        app.buttons["weightSave"].tap()
+        XCTAssertTrue(app.buttons["dashboardFAB"].waitForExistence(timeout: 5))
+        app.terminate(); app.launch()
+        XCTAssertTrue(app.buttons["dashboardFAB"].waitForExistence(timeout: 20))
+        app.buttons["dashboard-health"].press(forDuration: 0.8)
+        XCTAssertTrue(app.buttons["bodyWeightRow"].waitForExistence(timeout: 5)); capture(app, "Weight-body-summary")
+        app.buttons["bodyWeightRow"].tap()
+        let history = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'weightHistory-' ")).firstMatch
+        XCTAssertTrue(history.waitForExistence(timeout: 5))
+        let formatter = DateFormatter(); formatter.locale = Locale(identifier: "en_US_POSIX"); formatter.dateFormat = "yyyy-MM-dd"
+        let chosen = day > 1 ? Calendar.current.date(byAdding: .day, value: -1, to: Date())! : Date()
+        XCTAssertEqual(history.identifier, "weightHistory-" + formatter.string(from: chosen))
+        capture(app, "Weight-single-history")
+        history.tap(); capture(app, "Weight-edit-history")
+        let amount = app.textFields["weightAmount"]
+        amount.tap()
+        let count = (amount.value as? String)?.count ?? 0
+        amount.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: count) + "180")
+        app.buttons["weightSave"].tap()
+        XCTAssertTrue(history.label.contains("180"))
+        history.tap(); app.buttons["weightCancel"].tap()
+        let delete = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'weightDelete-' ")).firstMatch
+        delete.tap(); app.alerts.buttons["Delete weight"].tap()
+        XCTAssertFalse(history.exists)
+    }
+    func testPopulatedTrendTargetAndHistoryWithFitnessHidden() {
+        let app = launch(fixture: true)
+        app.buttons["dashboard-health"].press(forDuration: 0.8)
+        XCTAssertTrue(app.buttons["bodyWeightRow"].waitForExistence(timeout: 5)); capture(app, "Weight-populated-body")
+        app.buttons["bodyWeightRow"].tap()
+        XCTAssertTrue(app.buttons["weightTarget"].waitForExistence(timeout: 5)); capture(app, "Weight-month-target-trend")
+        app.buttons["Week"].tap(); capture(app, "Weight-week-trend")
+        app.buttons["Year"].tap(); capture(app, "Weight-year-trend")
+        app.buttons["weightTarget"].tap(); capture(app, "Weight-target-editor")
+        XCTAssertTrue(app.textFields["weightAmount"].exists)
+        app.buttons["weightCancel"].tap()
+        app.swipeUp(); capture(app, "Weight-dated-history")
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'weightHistory-' ")).firstMatch
+        if !row.isHittable { app.swipeUp() }
+        row.tap(); capture(app, "Weight-populated-edit")
+        XCTAssertTrue(app.textFields["weightAmount"].exists)
+        app.buttons["weightCancel"].tap()
+    }
+}

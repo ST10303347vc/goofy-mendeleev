@@ -35,8 +35,10 @@
 		D280DCBE08A2153906F356CF /* TrackerViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = E824C4D92918E297A38CC322 /* TrackerViews.swift */; };
 		D36ED1D1207A6DA4E87547D3 /* GoofyCore in Frameworks */ = {isa = PBXBuildFile; productRef = 9736797FADB1A69B47654138 /* GoofyCore */; };
 		E158C4D057846546E7AE6186 /* PrivacyUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84049764B211A0A19DA4C9A5 /* PrivacyUITests.swift */; };
+		E1C4FFA08AAF99893E88ACAC /* WeightUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E16E8E3C53CF0982001F2DE4 /* WeightUITests.swift */; };
 		E9D6F20EFA4790058CBABAEA /* WaterActionIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44CD4DE90CAE4CED87367228 /* WaterActionIntent.swift */; };
 		E9F8C643EDF691FEA3BAFAC1 /* WorkoutViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F38D5BDD319B810BE2BB28D /* WorkoutViews.swift */; };
+		F92F9E4499B264E39FCB7857 /* WeightViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55BE44A5E9C473C0CDD471AC /* WeightViews.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -76,6 +78,7 @@
 		405E4E12BCA5E2318DF5A165 /* PrivacyPolicyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyPolicyView.swift; sourceTree = "<group>"; };
 		44CD4DE90CAE4CED87367228 /* WaterActionIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaterActionIntent.swift; sourceTree = "<group>"; };
 		4F38D5BDD319B810BE2BB28D /* WorkoutViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutViews.swift; sourceTree = "<group>"; };
+		55BE44A5E9C473C0CDD471AC /* WeightViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeightViews.swift; sourceTree = "<group>"; };
 		5D30E142B7088CCCE81DB288 /* ProgressWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressWidget.swift; sourceTree = "<group>"; };
 		5EC6023494BD34049A8A699F /* Core */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Core; path = Core; sourceTree = SOURCE_ROOT; };
 		7B694B8C8B33B13255D44E6E /* InsightsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsViews.swift; sourceTree = "<group>"; };
@@ -91,6 +94,7 @@
 		D17DBCB10B177FFA8160E575 /* WidgetSnapshotPublisher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshotPublisher.swift; sourceTree = "<group>"; };
 		D22A4E2909E86C594DF04079 /* GoofyWidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoofyWidgetSnapshot.swift; sourceTree = "<group>"; };
 		DA66A35ABE6D47F11FFDCD91 /* GoofyWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoofyWidgetBundle.swift; sourceTree = "<group>"; };
+		E16E8E3C53CF0982001F2DE4 /* WeightUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeightUITests.swift; sourceTree = "<group>"; };
 		E478B5A247F20514EF3946C4 /* WorkoutActivityCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutActivityCoordinator.swift; sourceTree = "<group>"; };
 		E824C4D92918E297A38CC322 /* TrackerViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackerViews.swift; sourceTree = "<group>"; };
 		ECB6D07C2888D42EFF95AEC4 /* GoofyNativeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoofyNativeUITests.swift; sourceTree = "<group>"; };
@@ -165,6 +169,7 @@
 				ABD4E685E30287524F770035 /* PrivacyInfo.xcprivacy */,
 				405E4E12BCA5E2318DF5A165 /* PrivacyPolicyView.swift */,
 				E824C4D92918E297A38CC322 /* TrackerViews.swift */,
+				55BE44A5E9C473C0CDD471AC /* WeightViews.swift */,
 				D17DBCB10B177FFA8160E575 /* WidgetSnapshotPublisher.swift */,
 				E478B5A247F20514EF3946C4 /* WorkoutActivityCoordinator.swift */,
 				4F38D5BDD319B810BE2BB28D /* WorkoutViews.swift */,
@@ -197,6 +202,7 @@
 			children = (
 				ECB6D07C2888D42EFF95AEC4 /* GoofyNativeUITests.swift */,
 				84049764B211A0A19DA4C9A5 /* PrivacyUITests.swift */,
+				E16E8E3C53CF0982001F2DE4 /* WeightUITests.swift */,
 				369E8186446586000EC4A400 /* WidgetIntegrationUITests.swift */,
 			);
 			path = UITests;
@@ -354,6 +360,7 @@
 				4328D25F446BA8D8A8BFF79F /* PrivacyPolicyView.swift in Sources */,
 				D280DCBE08A2153906F356CF /* TrackerViews.swift in Sources */,
 				7617B2DE9D0A88E33C2F1774 /* WaterActionIntent.swift in Sources */,
+				F92F9E4499B264E39FCB7857 /* WeightViews.swift in Sources */,
 				02BDADE0D989B8CBD3D2D6F9 /* WidgetSnapshotPublisher.swift in Sources */,
 				45FCE2E098A1B4EA50F5F2AE /* WorkoutActivityAttributes.swift in Sources */,
 				C227B823FFEA56F3A91ED567 /* WorkoutActivityCoordinator.swift in Sources */,
@@ -367,6 +374,7 @@
 			files = (
 				35F7DD1AFEDDDA158BCC85BD /* GoofyNativeUITests.swift in Sources */,
 				E158C4D057846546E7AE6186 /* PrivacyUITests.swift in Sources */,
+				E1C4FFA08AAF99893E88ACAC /* WeightUITests.swift in Sources */,
 				14A293555127C6935ADFD2DC /* WidgetIntegrationUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

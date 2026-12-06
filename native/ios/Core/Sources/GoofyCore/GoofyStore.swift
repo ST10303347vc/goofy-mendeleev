@@ -28,6 +28,19 @@ public struct Activity: Identifiable, Codable, Equatable, Sendable {
     public var journalDay: String? = nil
     public var workout: WorkoutReceipt? = nil
 }
+/// Measurements remain separate from rewarded activity and widget snapshots.
+public struct WeightEntry: Identifiable, Codable, Equatable, Sendable {
+    public var id: UUID
+    public var day: String
+    public var kilograms: Double
+    public init(id: UUID = UUID(), day: String, kilograms: Double) { self.id = id; self.day = day; self.kilograms = kilograms }
+}
+public enum WeightUnit: String, Codable, CaseIterable, Sendable {
+    case kg, lb
+    public func display(_ kilograms: Double) -> Double { self == .kg ? kilograms : kilograms * 2.2046226218 }
+    public func kilograms(_ value: Double) -> Double { self == .kg ? value : value / 2.2046226218 }
+}
+
 public struct TrackerState: Codable, Equatable, Sendable {
     public var schemaVersion = 2
     public var tasks: [TrackerTask] = []
@@ -37,6 +50,9 @@ public struct TrackerState: Codable, Equatable, Sendable {
     public var history: [Activity] = []
     public var workoutExerciseProgress: [String: WorkoutExerciseProgress] = [:]
     public var muscleLogs: [String: [Date]] = [:]
+    public var weightEntries: [WeightEntry] = []
+    public var weightTargetKG: Double?
+    public var weightUnit: WeightUnit = .kg
     public var points = 0
     public var lastRefreshDay: String?
     public var calendarTimeZoneIdentifier: String?
@@ -48,11 +64,14 @@ public struct TrackerState: Codable, Equatable, Sendable {
     public init() {}
 
     enum CodingKeys: String, CodingKey {
-        case schemaVersion, tasks, habits, waterML, reflections, history, workoutExerciseProgress, muscleLogs, points, lastRefreshDay, calendarTimeZoneIdentifier, privacyMigrationNotice, guidedWorkout, fitnessVisible, liveActivityEnabled, restAlertsEnabled
+        case weightEntries, weightTargetKG, weightUnit, schemaVersion, tasks, habits, waterML, reflections, history, workoutExerciseProgress, muscleLogs, points, lastRefreshDay, calendarTimeZoneIdentifier, privacyMigrationNotice, guidedWorkout, fitnessVisible, liveActivityEnabled, restAlertsEnabled
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        weightEntries = try c.decodeIfPresent([WeightEntry].self, forKey: .weightEntries) ?? []
+        weightTargetKG = try c.decodeIfPresent(Double.self, forKey: .weightTargetKG)
+        weightUnit = try c.decodeIfPresent(WeightUnit.self, forKey: .weightUnit) ?? .kg
         schemaVersion = try c.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 1
         tasks = try c.decodeIfPresent([TrackerTask].self, forKey: .tasks) ?? []
         habits = try c.decodeIfPresent([BuildHabit].self, forKey: .habits) ?? []
@@ -303,6 +322,29 @@ public enum TrackerError: LocalizedError {
             next.history.removeAll { $0.kind == "reflection" && ($0.journalDay == day || dayKey($0.date) == day) }
         }
     }
+    public func saveWeight(id: UUID? = nil, day: String, value: Double, unit: WeightUnit, now: Date = Date()) throws {
+        guard validWorkoutDay(day), day <= dayKey(now), Self.validWeight(unit.kilograms(value)) else { throw TrackerError.invalidData }
+        try transact(now) { next in
+            if let id {
+                guard let index = next.weightEntries.firstIndex(where: { $0.id == id }) else { throw TrackerError.missingItem }
+                next.weightEntries[index] = WeightEntry(id: id, day: day, kilograms: unit.kilograms(value))
+            } else { next.weightEntries.append(WeightEntry(day: day, kilograms: unit.kilograms(value))) }
+            next.weightUnit = unit
+        }
+    }
+    public func deleteWeight(id: UUID, now: Date = Date()) throws {
+        try transact(now) { next in
+            guard next.weightEntries.contains(where: { $0.id == id }) else { throw TrackerError.missingItem }
+            next.weightEntries.removeAll { $0.id == id }
+        }
+    }
+    public func setWeightTarget(_ value: Double?, unit: WeightUnit, now: Date = Date()) throws {
+        let kg = value.map(unit.kilograms)
+        guard kg.map(Self.validWeight) ?? true else { throw TrackerError.invalidData }
+        try transact(now) { $0.weightTargetKG = kg; $0.weightUnit = unit }
+    }
+    private static func validWeight(_ kg: Double) -> Bool { kg.isFinite && (1...1_000).contains(kg) }
+
     public func setFitnessVisible(_ visible: Bool, now: Date = Date()) throws { try transact(now) { $0.fitnessVisible = visible } }
     public func setRestAlertsEnabled(_ enabled: Bool, now: Date = Date()) throws { try transact(now) { $0.restAlertsEnabled = enabled } }
     public func setLiveActivityEnabled(_ enabled: Bool, now: Date = Date()) throws {
@@ -650,6 +692,10 @@ public enum TrackerError: LocalizedError {
     }
     private static func validate(_ value: TrackerState) throws {
         func finite(_ date: Date) -> Bool { date.timeIntervalSince1970.isFinite && (-2_208_988_800...253_402_300_799).contains(date.timeIntervalSince1970) }
+        guard value.weightEntries.count <= 20_000,
+              Set(value.weightEntries.map(\.id)).count == value.weightEntries.count,
+              value.weightEntries.allSatisfy({ validWorkoutDay($0.day) && $0.day <= (value.lastRefreshDay ?? "9999-12-31") && validWeight($0.kilograms) }),
+              value.weightTargetKG.map(validWeight) ?? true else { throw TrackerError.invalidData }
         guard value.schemaVersion == 2, value.points >= 0,
               value.tasks.count <= 20_000, value.history.count <= 100_000, value.habits.count <= 5_000,
               value.calendarTimeZoneIdentifier.flatMap(TimeZone.init(identifier:)) != nil,

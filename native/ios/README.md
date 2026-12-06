@@ -11,6 +11,7 @@ The app supports:
 - Tasks and arbitrarily nested steps, notes, priority, daily/weekly repeat,
   completion, reopening, editing and confirmed deletion.
 - Manual Build habit check-ins, undo, local-calendar streaks and deletion.
+- Manual dated weight measurements in kg or lb, editable history, neutral week/month/year trends and an optional target for gain, loss or maintenance.
 - Manual 150 ml water logging with the desktop's bottle/tier point boundaries.
 - A daily reflection up to 2,000 characters, dated activity receipts, point
   changes, archive search, and JSON backup export and restore through the system file picker.
@@ -31,12 +32,14 @@ summary-only plans remain static. Home does not expand into exercise details.
 Swipe the priority surface to browse open priorities, including nested steps.
 Tap it to see all tasks. Body contains workout planning, muscle recovery
 and water logging. Journal and Archive are in the top menu. The bottom-right
-plus opens Add and AI. The water meter sits beneath Body and above the plus.
+plus opens Add, Log weight and AI. The water meter sits beneath Body and above the plus.
 Tap the drop to log the established 150 ml increment. Hold it for centered
 Week/calendar-Month history and the established logging control, including at
 the daily cap. A named accessibility action opens details without holding. Selected priority notes and actual step titles with
 completion indicators share one swipeable priority surface with one All tasks action. Home fits the mini
 without scrolling at default text size. Accessibility text can overflow.
+
+Weight is available through the plus menu and a compact Body row even when fitness is hidden. Its centered square editor keeps drafts while an inline system date wheel opens; only overflow scrolls. Weight and targets are independent of points, activity receipts, HealthKit, widgets and AI summaries. They are included in the protected local tracker and readable JSON backups. Old iPhone stores default to no measurements or target. Erasing the archive retains weight; deleting individual measurements removes them from the current tracker, while Erase all data also removes targets and internal recovery copies. External exports remain under your control.
 
 ## iOS widgets and live workouts
 

@@ -111,6 +111,16 @@ import UIKit
             #endif
             fileURL = file
             let store = try GoofyStore(fileURL: file)
+            #if DEBUG
+            if isUITesting, arguments.contains("-goofy-weight-fixture"), store.state.weightEntries.isEmpty {
+                for (offset, kg) in [(-20, 80.0), (-12, 80.6), (-6, 80.2), (-3, 81.0), (0, 80.7)] {
+                    let date = Calendar.current.date(byAdding: .day, value: offset, to: Date())!
+                    try store.saveWeight(day: store.dayKey(date), value: kg, unit: .kg)
+                }
+                try store.setWeightTarget(82, unit: .kg)
+                try store.setFitnessVisible(false)
+            }
+            #endif
             self.store = store; state = store.state; now = Date(); loadError = nil
             reconcileGuidedAfterLaunch()
             synchronizeSurfaces(forceSnapshot: true)

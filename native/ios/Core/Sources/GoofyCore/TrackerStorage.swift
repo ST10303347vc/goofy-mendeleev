@@ -215,8 +215,10 @@ enum BackupValidation {
         if version == 2 {
             guard let zone = raw["calendarTimeZoneIdentifier"] as? String, TimeZone(identifier: zone) != nil else { throw TrackerError.invalidData }
         }
-        try keys(raw, allowed: required.union(["lastRefreshDay", "muscleLogs", "workoutExerciseProgress", "guidedWorkout", "calendarTimeZoneIdentifier", "privacyMigrationNotice", "fitnessVisible", "liveActivityEnabled", "restAlertsEnabled"]))
+        try keys(raw, allowed: required.union(["lastRefreshDay", "muscleLogs", "workoutExerciseProgress", "guidedWorkout", "calendarTimeZoneIdentifier", "privacyMigrationNotice", "fitnessVisible", "liveActivityEnabled", "restAlertsEnabled", "weightEntries", "weightTargetKG", "weightUnit"]))
         for key in ["fitnessVisible", "liveActivityEnabled", "restAlertsEnabled"] where raw[key] is NSNull { throw TrackerError.invalidData }
+        for key in ["weightEntries", "weightUnit"] where raw[key] is NSNull { throw TrackerError.invalidData }
+        for value in raw["weightEntries"] as? [[String: Any]] ?? [] { try keys(value, allowed: ["id", "day", "kilograms"]) }
         for value in raw["tasks"] as? [[String: Any]] ?? [] { try keys(value, allowed: ["id", "title", "notes", "parentID", "repeatInterval", "priority", "completed", "completedAt", "completionPoints"]) }
         for value in raw["habits"] as? [[String: Any]] ?? [] { try keys(value, allowed: ["id", "title", "checkIns"]) }
         for value in raw["history"] as? [[String: Any]] ?? [] { try activity(value) }

@@ -11,6 +11,7 @@ struct HealthScreen: View {
 
     var body: some View {
         VStack(spacing: 10) {
+            NavigationLink { WeightTrendScreen(model: model) } label: { WeightSummaryRow(state: model.state) }.buttonStyle(.plain).accessibilityIdentifier("bodyWeightRow")
             HStack(spacing: 10) {
                 BodyVectorPanel(model: model, selectedMuscle: $selectedMuscle)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
