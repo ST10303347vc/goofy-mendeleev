@@ -7,16 +7,46 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		02BDADE0D989B8CBD3D2D6F9 /* WidgetSnapshotPublisher.swift in Sources */ = {isa = PBXBuildFile; fileRef = D17DBCB10B177FFA8160E575 /* WidgetSnapshotPublisher.swift */; };
+		14A293555127C6935ADFD2DC /* WidgetIntegrationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 369E8186446586000EC4A400 /* WidgetIntegrationUITests.swift */; };
+		2317D592935839656D0A2C9F /* Privacy.html in Resources */ = {isa = PBXBuildFile; fileRef = 292D838939C147B2255E2C3C /* Privacy.html */; };
 		2A05597A53F7D30E7280DC98 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = ABD4E685E30287524F770035 /* PrivacyInfo.xcprivacy */; };
 		35F7DD1AFEDDDA158BCC85BD /* GoofyNativeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECB6D07C2888D42EFF95AEC4 /* GoofyNativeUITests.swift */; };
 		3AB2221866E3A53127507B13 /* JournalViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9E8E354259A5AFE13BDB68E /* JournalViews.swift */; };
+		4328D25F446BA8D8A8BFF79F /* PrivacyPolicyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 405E4E12BCA5E2318DF5A165 /* PrivacyPolicyView.swift */; };
+		43A9AA4BDBC4B08D489E1C8B /* DashboardViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82156C36DD498120DDA4B8BF /* DashboardViews.swift */; };
+		45FCE2E098A1B4EA50F5F2AE /* WorkoutActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E01C3D116D83A0045A002B9 /* WorkoutActivityAttributes.swift */; };
+		50CDC64D0B719193A22461C8 /* GoofyWidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = D22A4E2909E86C594DF04079 /* GoofyWidgetSnapshot.swift */; };
+		530B8417B40DB7F56243212F /* GoofyCore in Frameworks */ = {isa = PBXBuildFile; productRef = 30B76174742A663429C17A0C /* GoofyCore */; };
+		5E823E54C3F7EB2791B1204B /* ProgressWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D30E142B7088CCCE81DB288 /* ProgressWidget.swift */; };
+		61258DBBF3DC58193C500933 /* InsightsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B694B8C8B33B13255D44E6E /* InsightsViews.swift */; };
+		6615772BDBB613E1E6B1FFE7 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = ABD4E685E30287524F770035 /* PrivacyInfo.xcprivacy */; };
+		6A0B89B6AB39080ACB0B6B7A /* GuidedWorkoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A79A04916284767BDFB45D5 /* GuidedWorkoutView.swift */; };
+		6E50D13D24DFA879BDC7D991 /* GoofyWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA66A35ABE6D47F11FFDCD91 /* GoofyWidgetBundle.swift */; };
+		7617B2DE9D0A88E33C2F1774 /* WaterActionIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44CD4DE90CAE4CED87367228 /* WaterActionIntent.swift */; };
+		7675EB7BBBAD51FA8ECAE547 /* WorkoutActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85124A6D3D83D873F0A85E6A /* WorkoutActivityWidget.swift */; };
+		7D3EE80A3F2B98F2E87E2A52 /* BodyWaterWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 907F7982BE766E543ADB9E17 /* BodyWaterWidget.swift */; };
+		88BC7D84DE7DBDAABFAA1F45 /* GoofyWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B3BF3F23DA4B381930058333 /* GoofyWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		9F2D18D339B12F61DE71C7DD /* WorkoutActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E01C3D116D83A0045A002B9 /* WorkoutActivityAttributes.swift */; };
 		A799B8806E914B441AF07A1D /* GoofyNativeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F66CCF8C59C7A9D22C538153 /* GoofyNativeApp.swift */; };
+		C0E732AD1E67BDE781EA5D06 /* GoofyWidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = D22A4E2909E86C594DF04079 /* GoofyWidgetSnapshot.swift */; };
+		C227B823FFEA56F3A91ED567 /* WorkoutActivityCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = E478B5A247F20514EF3946C4 /* WorkoutActivityCoordinator.swift */; };
 		D056C4D8916572AE05DECFD0 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CA52344998B04940D5BF4934 /* Assets.xcassets */; };
 		D280DCBE08A2153906F356CF /* TrackerViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = E824C4D92918E297A38CC322 /* TrackerViews.swift */; };
 		D36ED1D1207A6DA4E87547D3 /* GoofyCore in Frameworks */ = {isa = PBXBuildFile; productRef = 9736797FADB1A69B47654138 /* GoofyCore */; };
+		E158C4D057846546E7AE6186 /* PrivacyUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84049764B211A0A19DA4C9A5 /* PrivacyUITests.swift */; };
+		E9D6F20EFA4790058CBABAEA /* WaterActionIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44CD4DE90CAE4CED87367228 /* WaterActionIntent.swift */; };
+		E9F8C643EDF691FEA3BAFAC1 /* WorkoutViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F38D5BDD319B810BE2BB28D /* WorkoutViews.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		0F92E01A8CE7F759C8F8C273 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 517DBCFF2394D78E593FE5B4 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 250500C08DC4076C5AECFA0A;
+			remoteInfo = GoofyWidgets;
+		};
 		6B7770DE08B27F610A312AE4 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 517DBCFF2394D78E593FE5B4 /* Project object */;
@@ -26,16 +56,49 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		B04AE3938311DADFCE2CDED6 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				88BC7D84DE7DBDAABFAA1F45 /* GoofyWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		292D838939C147B2255E2C3C /* Privacy.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = Privacy.html; sourceTree = "<group>"; };
+		369E8186446586000EC4A400 /* WidgetIntegrationUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetIntegrationUITests.swift; sourceTree = "<group>"; };
+		405E4E12BCA5E2318DF5A165 /* PrivacyPolicyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyPolicyView.swift; sourceTree = "<group>"; };
+		44CD4DE90CAE4CED87367228 /* WaterActionIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaterActionIntent.swift; sourceTree = "<group>"; };
+		4F38D5BDD319B810BE2BB28D /* WorkoutViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutViews.swift; sourceTree = "<group>"; };
+		5D30E142B7088CCCE81DB288 /* ProgressWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressWidget.swift; sourceTree = "<group>"; };
 		5EC6023494BD34049A8A699F /* Core */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Core; path = Core; sourceTree = SOURCE_ROOT; };
+		7B694B8C8B33B13255D44E6E /* InsightsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsViews.swift; sourceTree = "<group>"; };
+		82156C36DD498120DDA4B8BF /* DashboardViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardViews.swift; sourceTree = "<group>"; };
+		84049764B211A0A19DA4C9A5 /* PrivacyUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyUITests.swift; sourceTree = "<group>"; };
+		85124A6D3D83D873F0A85E6A /* WorkoutActivityWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutActivityWidget.swift; sourceTree = "<group>"; };
+		8E01C3D116D83A0045A002B9 /* WorkoutActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutActivityAttributes.swift; sourceTree = "<group>"; };
+		907F7982BE766E543ADB9E17 /* BodyWaterWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyWaterWidget.swift; sourceTree = "<group>"; };
+		9A79A04916284767BDFB45D5 /* GuidedWorkoutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuidedWorkoutView.swift; sourceTree = "<group>"; };
 		ABD4E685E30287524F770035 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		B3BF3F23DA4B381930058333 /* GoofyWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = GoofyWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		CA52344998B04940D5BF4934 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		D17DBCB10B177FFA8160E575 /* WidgetSnapshotPublisher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshotPublisher.swift; sourceTree = "<group>"; };
+		D22A4E2909E86C594DF04079 /* GoofyWidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoofyWidgetSnapshot.swift; sourceTree = "<group>"; };
+		DA66A35ABE6D47F11FFDCD91 /* GoofyWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoofyWidgetBundle.swift; sourceTree = "<group>"; };
+		E478B5A247F20514EF3946C4 /* WorkoutActivityCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutActivityCoordinator.swift; sourceTree = "<group>"; };
 		E824C4D92918E297A38CC322 /* TrackerViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackerViews.swift; sourceTree = "<group>"; };
 		ECB6D07C2888D42EFF95AEC4 /* GoofyNativeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoofyNativeUITests.swift; sourceTree = "<group>"; };
 		ED23DC79433F046C152AEDCB /* GoofyNative.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = GoofyNative.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		EF7ED25ED04600F963DB6194 /* GoofyNativeUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = GoofyNativeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		F66CCF8C59C7A9D22C538153 /* GoofyNativeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoofyNativeApp.swift; sourceTree = "<group>"; };
 		F9E8E354259A5AFE13BDB68E /* JournalViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalViews.swift; sourceTree = "<group>"; };
+		"TEMP_EE0C29C8-F6AB-47EA-9E0C-6759473316F7" /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -47,6 +110,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C8CF6CAABDFC2F10DABB41CA /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				530B8417B40DB7F56243212F /* GoofyCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -55,18 +126,48 @@
 			children = (
 				ED23DC79433F046C152AEDCB /* GoofyNative.app */,
 				EF7ED25ED04600F963DB6194 /* GoofyNativeUITests.xctest */,
+				B3BF3F23DA4B381930058333 /* GoofyWidgets.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		3B5B31D1EBF47DD07E138413 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				D22A4E2909E86C594DF04079 /* GoofyWidgetSnapshot.swift */,
+				44CD4DE90CAE4CED87367228 /* WaterActionIntent.swift */,
+				8E01C3D116D83A0045A002B9 /* WorkoutActivityAttributes.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		6D15F704ACDD6B2572B55279 /* Widgets */ = {
+			isa = PBXGroup;
+			children = (
+				907F7982BE766E543ADB9E17 /* BodyWaterWidget.swift */,
+				DA66A35ABE6D47F11FFDCD91 /* GoofyWidgetBundle.swift */,
+				5D30E142B7088CCCE81DB288 /* ProgressWidget.swift */,
+				85124A6D3D83D873F0A85E6A /* WorkoutActivityWidget.swift */,
+			);
+			path = Widgets;
 			sourceTree = "<group>";
 		};
 		746A600B2334D01256A04332 /* App */ = {
 			isa = PBXGroup;
 			children = (
 				CA52344998B04940D5BF4934 /* Assets.xcassets */,
+				82156C36DD498120DDA4B8BF /* DashboardViews.swift */,
 				F66CCF8C59C7A9D22C538153 /* GoofyNativeApp.swift */,
+				9A79A04916284767BDFB45D5 /* GuidedWorkoutView.swift */,
+				7B694B8C8B33B13255D44E6E /* InsightsViews.swift */,
 				F9E8E354259A5AFE13BDB68E /* JournalViews.swift */,
+				292D838939C147B2255E2C3C /* Privacy.html */,
 				ABD4E685E30287524F770035 /* PrivacyInfo.xcprivacy */,
+				405E4E12BCA5E2318DF5A165 /* PrivacyPolicyView.swift */,
 				E824C4D92918E297A38CC322 /* TrackerViews.swift */,
+				D17DBCB10B177FFA8160E575 /* WidgetSnapshotPublisher.swift */,
+				E478B5A247F20514EF3946C4 /* WorkoutActivityCoordinator.swift */,
+				4F38D5BDD319B810BE2BB28D /* WorkoutViews.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -76,7 +177,9 @@
 			children = (
 				746A600B2334D01256A04332 /* App */,
 				DAAC8C5D01EDC615F4073F97 /* Packages */,
+				3B5B31D1EBF47DD07E138413 /* Shared */,
 				F8A9700C44671AD808471DB9 /* UITests */,
+				6D15F704ACDD6B2572B55279 /* Widgets */,
 				011B574869AD4E77FBA0E4F3 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -93,13 +196,43 @@
 			isa = PBXGroup;
 			children = (
 				ECB6D07C2888D42EFF95AEC4 /* GoofyNativeUITests.swift */,
+				84049764B211A0A19DA4C9A5 /* PrivacyUITests.swift */,
+				369E8186446586000EC4A400 /* WidgetIntegrationUITests.swift */,
 			);
 			path = UITests;
+			sourceTree = "<group>";
+		};
+		"TEMP_556104B1-D18B-4154-BADF-92D05346E337" /* ios */ = {
+			isa = PBXGroup;
+			children = (
+				"TEMP_EE0C29C8-F6AB-47EA-9E0C-6759473316F7" /* Signing.xcconfig */,
+			);
+			path = ios;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		250500C08DC4076C5AECFA0A /* GoofyWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BE0AE681903BD36AF43B9648 /* Build configuration list for PBXNativeTarget "GoofyWidgets" */;
+			buildPhases = (
+				CE76D828E2657CF762FF0E91 /* Sources */,
+				88240CEC211EB94D686FBE92 /* Resources */,
+				C8CF6CAABDFC2F10DABB41CA /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = GoofyWidgets;
+			packageProductDependencies = (
+				30B76174742A663429C17A0C /* GoofyCore */,
+			);
+			productName = GoofyWidgets;
+			productReference = B3BF3F23DA4B381930058333 /* GoofyWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		BA39838223385045645F15CB /* GoofyNativeUITests */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 8850F6506A95FB5CC2A4C0DD /* Build configuration list for PBXNativeTarget "GoofyNativeUITests" */;
@@ -125,10 +258,12 @@
 				5103D665342D1EC3C286EF5B /* Sources */,
 				048F185F04CB2383C0C8E0EE /* Resources */,
 				C004759985949D31C7963CBD /* Frameworks */,
+				B04AE3938311DADFCE2CDED6 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				4D1DCFD26E55DEADDA5CB51B /* PBXTargetDependency */,
 			);
 			name = GoofyNative;
 			packageProductDependencies = (
@@ -147,8 +282,16 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
+					250500C08DC4076C5AECFA0A = {
+						DevelopmentTeam = "$(GOOFY_APP_TEAM)";
+						ProvisioningStyle = Automatic;
+					};
 					BA39838223385045645F15CB = {
 						TestTargetID = FDD138A99CD3BD358D08600C;
+					};
+					FDD138A99CD3BD358D08600C = {
+						DevelopmentTeam = "$(GOOFY_APP_TEAM)";
+						ProvisioningStyle = Automatic;
 					};
 				};
 			};
@@ -170,6 +313,7 @@
 			projectRoot = "";
 			targets = (
 				FDD138A99CD3BD358D08600C /* GoofyNative */,
+				250500C08DC4076C5AECFA0A /* GoofyWidgets */,
 				BA39838223385045645F15CB /* GoofyNativeUITests */,
 			);
 		};
@@ -181,7 +325,16 @@
 			buildActionMask = 2147483647;
 			files = (
 				D056C4D8916572AE05DECFD0 /* Assets.xcassets in Resources */,
+				2317D592935839656D0A2C9F /* Privacy.html in Resources */,
 				2A05597A53F7D30E7280DC98 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		88240CEC211EB94D686FBE92 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6615772BDBB613E1E6B1FFE7 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -192,9 +345,19 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				43A9AA4BDBC4B08D489E1C8B /* DashboardViews.swift in Sources */,
 				A799B8806E914B441AF07A1D /* GoofyNativeApp.swift in Sources */,
+				50CDC64D0B719193A22461C8 /* GoofyWidgetSnapshot.swift in Sources */,
+				6A0B89B6AB39080ACB0B6B7A /* GuidedWorkoutView.swift in Sources */,
+				61258DBBF3DC58193C500933 /* InsightsViews.swift in Sources */,
 				3AB2221866E3A53127507B13 /* JournalViews.swift in Sources */,
+				4328D25F446BA8D8A8BFF79F /* PrivacyPolicyView.swift in Sources */,
 				D280DCBE08A2153906F356CF /* TrackerViews.swift in Sources */,
+				7617B2DE9D0A88E33C2F1774 /* WaterActionIntent.swift in Sources */,
+				02BDADE0D989B8CBD3D2D6F9 /* WidgetSnapshotPublisher.swift in Sources */,
+				45FCE2E098A1B4EA50F5F2AE /* WorkoutActivityAttributes.swift in Sources */,
+				C227B823FFEA56F3A91ED567 /* WorkoutActivityCoordinator.swift in Sources */,
+				E9F8C643EDF691FEA3BAFAC1 /* WorkoutViews.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -203,6 +366,22 @@
 			buildActionMask = 2147483647;
 			files = (
 				35F7DD1AFEDDDA158BCC85BD /* GoofyNativeUITests.swift in Sources */,
+				E158C4D057846546E7AE6186 /* PrivacyUITests.swift in Sources */,
+				14A293555127C6935ADFD2DC /* WidgetIntegrationUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CE76D828E2657CF762FF0E91 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7D3EE80A3F2B98F2E87E2A52 /* BodyWaterWidget.swift in Sources */,
+				6E50D13D24DFA879BDC7D991 /* GoofyWidgetBundle.swift in Sources */,
+				C0E732AD1E67BDE781EA5D06 /* GoofyWidgetSnapshot.swift in Sources */,
+				5E823E54C3F7EB2791B1204B /* ProgressWidget.swift in Sources */,
+				E9D6F20EFA4790058CBABAEA /* WaterActionIntent.swift in Sources */,
+				9F2D18D339B12F61DE71C7DD /* WorkoutActivityAttributes.swift in Sources */,
+				7675EB7BBBAD51FA8ECAE547 /* WorkoutActivityWidget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -214,14 +393,41 @@
 			target = FDD138A99CD3BD358D08600C /* GoofyNative */;
 			targetProxy = 6B7770DE08B27F610A312AE4 /* PBXContainerItemProxy */;
 		};
+		4D1DCFD26E55DEADDA5CB51B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 250500C08DC4076C5AECFA0A /* GoofyWidgets */;
+			targetProxy = 0F92E01A8CE7F759C8F8C273 /* PBXContainerItemProxy */;
+		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
-		2356057F3C997D70A02F70CA /* Debug */ = {
+		17F654B43AA8801BB56A705D /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/Goofy.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "$(GOOFY_APP_TEAM)";
+				INFOPLIST_FILE = Config/Widgets.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Goofy;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.goofy.tracker.ios.widgets;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) GOOFY_WIDGET_EXTENSION";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		2356057F3C997D70A02F70CA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = "TEMP_EE0C29C8-F6AB-47EA-9E0C-6759473316F7" /* Signing.xcconfig */;
+			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
@@ -271,10 +477,6 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Goofy;
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				MARKETING_VERSION = 0.1.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
@@ -294,7 +496,17 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/Goofy.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "$(GOOFY_APP_TEAM)";
+				INFOPLIST_FILE = Config/App.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Goofy;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -308,7 +520,17 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Config/Goofy.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "$(GOOFY_APP_TEAM)";
+				INFOPLIST_FILE = Config/App.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Goofy;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -336,9 +558,9 @@
 		};
 		7573D73FB6FAC0AC05B39A1B /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = "TEMP_EE0C29C8-F6AB-47EA-9E0C-6759473316F7" /* Signing.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
@@ -382,10 +604,6 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = Goofy;
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				MARKETING_VERSION = 0.1.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
@@ -416,6 +634,28 @@
 			};
 			name = Debug;
 		};
+		F66C3F27691CFD1E63E2E2D2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/Goofy.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "$(GOOFY_APP_TEAM)";
+				INFOPLIST_FILE = Config/Widgets.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Goofy;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.goofy.tracker.ios.widgets;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) GOOFY_WIDGET_EXTENSION";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -433,6 +673,15 @@
 			buildConfigurations = (
 				2356057F3C997D70A02F70CA /* Debug */,
 				7573D73FB6FAC0AC05B39A1B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		BE0AE681903BD36AF43B9648 /* Build configuration list for PBXNativeTarget "GoofyWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F66C3F27691CFD1E63E2E2D2 /* Debug */,
+				17F654B43AA8801BB56A705D /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
@@ -456,6 +705,10 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		30B76174742A663429C17A0C /* GoofyCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = GoofyCore;
+		};
 		9736797FADB1A69B47654138 /* GoofyCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = GoofyCore;
