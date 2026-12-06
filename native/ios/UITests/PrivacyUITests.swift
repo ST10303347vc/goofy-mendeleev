@@ -25,7 +25,7 @@ final class PrivacyUITests: XCTestCase {
 
     func testWaterUndoLocalPolicyAndRestorePickerCancel() {
         let app = launch()
-        app.buttons["dashboard-health"].tap()
+        app.buttons["dashboard-health"].press(forDuration: 0.8)
         let water = app.buttons["logWaterButton"]
         XCTAssertTrue(water.waitForExistence(timeout: 5)); water.tap()
         XCTAssertTrue(water.label.contains("0.15 L"))
@@ -66,7 +66,7 @@ final class PrivacyUITests: XCTestCase {
     }
 
     func testErasureRequiresConsentAndErasesLocalTracker() {
-        let app = launch(); app.buttons["dashboard-health"].tap(); app.buttons["logWaterButton"].tap(); close(app)
+        let app = launch(); app.buttons["dashboard-health"].press(forDuration: 0.8); app.buttons["logWaterButton"].tap(); close(app)
         openTool(app, "About, data and export")
         let archive = app.buttons["eraseArchiveButton"]; reach(app, archive); archive.tap()
         XCTAssertTrue(app.alerts["Erase archive and workout records?"].waitForExistence(timeout: 5))
@@ -76,7 +76,7 @@ final class PrivacyUITests: XCTestCase {
         app.alerts.buttons["Cancel"].tap()
         erase.tap(); app.alerts.buttons.matching(identifier: "confirmEraseAllData").firstMatch.tap()
         close(app)
-        app.buttons["dashboard-health"].tap()
+        app.buttons["dashboard-health"].press(forDuration: 0.8)
         XCTAssertTrue(app.buttons["logWaterButton"].label.contains("0 L"))
         XCTAssertFalse(app.buttons["undoWaterButton"].isEnabled)
     }

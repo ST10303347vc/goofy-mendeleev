@@ -5,6 +5,17 @@ import UIKit
 private enum DashboardRoute: String, Identifiable {
     case tasks, health, journal, archive, data, insights, tools
     var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .tasks: "All tasks"
+        case .health: "Body and recovery"
+        case .journal: "Habits and reflection"
+        case .archive: "Archive"
+        case .data: "About, data and export"
+        case .insights: "On-device AI"
+        case .tools: "Tools"
+        }
+    }
 }
 
 private struct WorkoutReviewTarget: Identifiable {
@@ -20,7 +31,7 @@ private struct GuidedWorkoutTarget: Identifiable {
     let day: String
 }
 
-private enum DashboardPopup { case progress, workout, water }
+private enum DashboardPopup { case progress, workout, water, settings }
 
 private struct DashboardDismissKey: EnvironmentKey {
     static let defaultValue: (() -> Void)? = nil
@@ -41,6 +52,7 @@ struct TodayScreen: View {
     @State private var addingTask = false
     @State private var selectedPriority: UUID?
     @State private var actionsOpen = false
+    @State private var bodyBack = false
     @State private var guidedWorkoutTarget: GuidedWorkoutTarget?
     @State private var discardWorkout = false
     @State private var workoutReview: WorkoutReviewTarget?
@@ -76,8 +88,9 @@ struct TodayScreen: View {
                         }
                     }.frame(maxWidth: .infinity, maxHeight: .infinity)
                     missionActions.padding(16)
-                }.allowsHitTesting(popup == nil).accessibilityHidden(popup != nil)
+                }.allowsHitTesting(popup == nil && route == nil).accessibilityHidden(popup != nil || route != nil)
                 if let popup { centeredPopup(popup, size: geometry.size) }
+                if let route, !usesSheet(route) { centeredDestination(route, size: geometry.size) }
             }
         }
         .background { HydrationBackground(fraction: min(1, Double(waterAmount) / 4_500)).ignoresSafeArea() }
@@ -85,12 +98,13 @@ struct TodayScreen: View {
         .onChange(of: model.widgetRouteRevision) { _ in resolveWidgetDestination() }
         .onChange(of: priorityIDs) { ids in if selectedPriority.map({ !ids.contains($0) }) ?? true { selectedPriority = ids.first } }
         .onChange(of: workoutOccurrence) { _ in if popup == .workout { popup = nil } }
-        .onChange(of: popup) { value in popupTitleFocused = value != nil }
+        .onChange(of: popup) { value in popupTitleFocused = value != nil; if value == nil { resolveWidgetDestination() } }
+        .onChange(of: route) { value in if value == nil { resolveWidgetDestination() } }
         .confirmationDialog("Discard this workout’s set progress?", isPresented: $discardWorkout, titleVisibility: .visible) {
             Button("Discard progress", role: .destructive) { model.perform { try $0.discardWorkoutProgress(session: next.session, day: workoutDay) } }
             Button("Keep progress", role: .cancel) {}
         } message: { Text("Clears its set counts and timer. No workout is logged and points and muscles stay unchanged.") }
-        .sheet(item: $route, onDismiss: resolveWidgetDestination) { destination in toolSheet(destination) }
+        .sheet(item: sheetRoute, onDismiss: resolveWidgetDestination) { destination in toolSheet(destination) }
         .sheet(isPresented: $addingTask, onDismiss: resolveWidgetDestination) { TaskEditor(model: model) }
         .fullScreenCover(item: $guidedWorkoutTarget, onDismiss: resolveWidgetDestination) { target in GuidedWorkoutView(model: model, session: target.session, scheduledDay: target.day) }
         .sheet(item: $workoutReview, onDismiss: resolveWidgetDestination) { target in
@@ -115,31 +129,59 @@ struct TodayScreen: View {
         }
     }
 
+    private func usesSheet(_ destination: DashboardRoute) -> Bool {
+        [.tasks, .health, .insights].contains(destination)
+    }
+
+    private var sheetRoute: Binding<DashboardRoute?> {
+        Binding(get: { route.flatMap { usesSheet($0) ? $0 : nil } }, set: { route = $0 })
+    }
+
+    private func centeredDestination(_ destination: DashboardRoute, size: CGSize) -> some View {
+        ZStack {
+            Color.black.opacity(0.28).ignoresSafeArea().onTapGesture { route = nil }.accessibilityHidden(true)
+            toolSheet(destination)
+                .frame(width: min(420, size.width - 32), height: min(destination == .archive ? CGFloat(380 + min(3, model.state.history.count) * 95) : 620, size.height - 32))
+                .clipShape(Rectangle()).overlay(Rectangle().stroke(GoofyTheme.ink))
+                .accessibilityAddTraits(.isModal).accessibilityAction(.escape) { route = nil }
+        }
+    }
+
     private func toolSheet(_ destination: DashboardRoute) -> some View {
         NavigationStack {
             destinationView(destination)
+                .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { route = nil }.accessibilityIdentifier("dashboardToolDone") } }
         }.environment(\.dismissDashboard, { route = nil }).preferredColorScheme(.light).tint(GoofyTheme.accent)
     }
 
     @ViewBuilder private func content(side: CGFloat, panelHeight: CGFloat?, detailHeight: CGFloat) -> some View {
         VStack(spacing: 12) {
-            DayProgressPanel(model: model, height: panelHeight, onOpenTools: { actionsOpen = false; route = .tools }, onOpenProgress: { actionsOpen = false; popup = .progress }, showFitness: model.state.fitnessVisible)
+            DayProgressPanel(model: model, height: panelHeight, onOpenTools: { actionsOpen = false; popup = .settings }, onOpenProgress: { actionsOpen = false; popup = .progress }, showFitness: model.state.fitnessVisible)
             nextWorkoutLine
             HStack(alignment: .top, spacing: 10) {
                 priorityPager.frame(width: side, height: typeSize.isAccessibilitySize ? max(900, side + 12 + detailHeight) : side + 12 + detailHeight)
                 VStack(spacing: 12) {
-                Button { actionsOpen = false; route = .health } label: {
-                    VStack(spacing: 4) {
-                        BodyFigureView(side: .front, recoveries: model.allRecoveries, selectedMuscle: .constant(nil), isInteractive: false)
+                    Button { bodyBack.toggle() } label: {
+                        BodyFigureView(side: bodyBack ? .back : .front, recoveries: model.allRecoveries, selectedMuscle: .constant(nil), isInteractive: false)
                             .allowsHitTesting(false).accessibilityHidden(true)
-                        HStack { Text("Body"); Spacer(minLength: 0); Image(systemName: "arrow.up.right") }.font(.caption.weight(.medium))
-                    }.padding(8).frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(GoofyTheme.paper).overlay(Rectangle().stroke(GoofyTheme.line)).contentShape(Rectangle())
-                }.buttonStyle(.plain).foregroundStyle(GoofyTheme.ink).accessibilityLabel("Body, muscles, water and workouts").accessibilityIdentifier("dashboard-health")
-                .frame(height: side)
-                homeWaterMeter.frame(height: typeSize.isAccessibilitySize ? max(200, detailHeight - 76) : max(68, detailHeight - 76))
-                Color.clear.frame(height: 64).accessibilityHidden(true)
+                            .padding(8).frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background(GoofyTheme.paper).overlay(Rectangle().stroke(GoofyTheme.line)).contentShape(Rectangle())
+                    }.buttonStyle(.plain).foregroundStyle(GoofyTheme.ink)
+                        .highPriorityGesture(LongPressGesture(minimumDuration: 0.55).exclusively(before: TapGesture()).onEnded { value in
+                            switch value {
+                            case .first(let recognized): if recognized { actionsOpen = false; route = .health }
+                            case .second: bodyBack.toggle()
+                            }
+                        })
+                        .accessibilityLabel("Body, \(bodyBack ? "back" : "front") view")
+                        .accessibilityHint("Tap to rotate. Hold for full body details.")
+                        .accessibilityAction(named: Text("Rotate body")) { bodyBack.toggle() }
+                        .accessibilityAction(named: Text("Body details")) { route = .health }
+                        .accessibilityIdentifier("dashboard-health")
+                        .frame(height: side)
+                    homeWaterMeter.frame(height: typeSize.isAccessibilitySize ? max(200, detailHeight - 76) : max(68, detailHeight - 76))
+                    Color.clear.frame(height: 64).accessibilityHidden(true)
                 }
             }
 
@@ -181,14 +223,14 @@ struct TodayScreen: View {
     private func centeredPopup(_ popup: DashboardPopup, size: CGSize) -> some View {
         let width = min(420, size.width - 32)
         let maximumHeight = max(100, size.height - 32)
-        let title = popup == .progress ? "Progress" : popup == .water ? "Water" : next.session.title
+        let title = popup == .settings ? "Settings" : popup == .progress ? "Progress" : popup == .water ? "Water" : next.session.title
         return ZStack {
             Color.black.opacity(0.28).ignoresSafeArea().contentShape(Rectangle()).onTapGesture { self.popup = nil }.accessibilityHidden(true)
-            if popup == .workout {
+            if popup != .water {
                 ViewThatFits(in: .vertical) {
-                    popupPanel(popup, title: title) { workoutRows(width: width - 32).padding(16) }
+                    popupPanel(popup, title: title) { popupContent(popup, width: width - 32) }
                         .frame(width: width).fixedSize(horizontal: false, vertical: true)
-                    popupPanel(popup, title: title) { ScrollView { workoutRows(width: width - 32).padding(16) } }
+                    popupPanel(popup, title: title) { ScrollView { popupContent(popup, width: width - 32) } }
                         .frame(width: width, height: maximumHeight)
                 }.frame(width: width, height: maximumHeight)
             } else {
@@ -225,28 +267,34 @@ struct TodayScreen: View {
 
     @ViewBuilder private func popupContent(_ popup: DashboardPopup, width: CGFloat) -> some View {
         switch popup {
+        case .settings:
+            VStack(spacing: 0) {
+                HStack {
+                    Text("Fitness visibility").font(.subheadline)
+                    Spacer()
+                    Button {
+                        model.perform { try $0.setFitnessVisible(!model.state.fitnessVisible) }
+                    } label: {
+                        Label(model.state.fitnessVisible ? "Shown" : "Hidden", systemImage: model.state.fitnessVisible ? "checkmark.square" : "square")
+                            .font(.caption.weight(.medium)).frame(minHeight: 44)
+                    }.buttonStyle(.plain).accessibilityLabel("Show fitness progress")
+                        .accessibilityValue(model.state.fitnessVisible ? "On" : "Off").accessibilityIdentifier("progressFitnessToggle")
+                }
+                ForEach([DashboardRoute.tasks, .insights, .health, .journal, .archive, .data]) { destination in
+                    Button { self.popup = nil; route = destination } label: {
+                        HStack { Text(destination.title); Spacer(); Image(systemName: "chevron.right").font(.caption) }
+                            .frame(minHeight: 44).contentShape(Rectangle())
+                    }.buttonStyle(.plain)
+                }
+            }.padding(.horizontal, 16).padding(.vertical, 8)
         case .progress:
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack {
-                        Text("Fitness visibility").font(.caption)
-                        Spacer()
-                        Button {
-                            model.perform { try $0.setFitnessVisible(!model.state.fitnessVisible) }
-                        } label: {
-                            Label(model.state.fitnessVisible ? "Shown" : "Hidden", systemImage: model.state.fitnessVisible ? "checkmark.square" : "square")
-                                .font(.caption.weight(.medium)).padding(10).frame(minHeight: 44).contentShape(Rectangle())
-                                .overlay(Rectangle().stroke(GoofyTheme.line))
-                        }.buttonStyle(.plain).accessibilityLabel("Show fitness progress")
-                            .accessibilityValue(model.state.fitnessVisible ? "On" : "Off")
-                            .accessibilityIdentifier("progressFitnessToggle")
-                    }
-                    DayProgressPanel(model: model, showFitness: model.state.fitnessVisible)
-                    Text("Goal · 1,000 points").font(.caption)
-                    if model.state.fitnessVisible { Text("Fitness goal · 189 workouts this year. Counts use local logs only.").font(.caption).foregroundStyle(GoofyTheme.muted) }
-                }.padding(16)
-            }
-        case .workout: EmptyView()
+            VStack(alignment: .leading, spacing: 14) {
+                DayProgressPanel(model: model, showFitness: model.state.fitnessVisible)
+                Text("Goal · 1,000 points").font(.caption)
+                Button("Points and history") { self.popup = nil; route = .archive }.font(.subheadline).frame(minHeight: 44)
+                if model.state.fitnessVisible { Text("Fitness goal · 189 workouts this year. Counts use local logs only.").font(.caption).foregroundStyle(GoofyTheme.muted) }
+            }.padding(16)
+        case .workout: workoutRows(width: width).padding(16)
         case .water:
             HStack(spacing: 12) {
                 WaterHistoryView(model: model)

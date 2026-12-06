@@ -36,6 +36,51 @@ final class GoofyNativeUITests: XCTestCase {
         let attachment = XCTAttachment(screenshot: app.screenshot()); attachment.name = name; attachment.lifetime = .keepAlways; add(attachment)
     }
 
+    func testMarkupGearHistoryProgressAndBodyGestures() throws {
+        let app = launch()
+        XCTAssertEqual(app.scrollViews.count, 0)
+        screenshot(app, "Markup-home")
+        let body = app.buttons["dashboard-health"]
+        XCTAssertEqual(body.label, "Body, front view")
+        body.tap()
+        XCTAssertEqual(body.label, "Body, back view")
+        screenshot(app, "Markup-body-back")
+        body.press(forDuration: 0.8)
+        XCTAssertTrue(app.otherElements["bodyFrontMap"].waitForExistence(timeout: 5))
+        screenshot(app, "Markup-body-details")
+        closeTool(app)
+        app.buttons["dashboardToolsButton"].tap()
+        XCTAssertTrue(app.buttons["progressFitnessToggle"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.scrollViews.count, 0)
+        screenshot(app, "Markup-gear")
+        app.buttons["dashboardPopupClose"].tap()
+        app.buttons["dashboardWaterMeter"].tap()
+        app.buttons["dashboardToolsButton"].tap()
+        app.buttons["Archive"].tap()
+        XCTAssertTrue(app.staticTexts["Point balance"].waitForExistence(timeout: 5))
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "archiveEntry-")).firstMatch
+        let initialY = row.frame.minY
+        app.swipeUp()
+        XCTAssertEqual(row.frame.minY, initialY, accuracy: 1, "A short history must stay in place")
+        screenshot(app, "Markup-points-history")
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "archiveEntry-")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["archiveActivityDone"].waitForExistence(timeout: 5))
+        screenshot(app, "Markup-activity-receipt")
+        app.buttons["archiveActivityDone"].tap()
+        let search = app.textFields["archiveSearch"]
+        search.tap(); search.typeText("water")
+        XCTAssertEqual(search.value as? String, "water")
+        XCTAssertTrue(row.exists, "Search must remain usable when the keyboard reduces popup space")
+        closeTool(app)
+        app.descendants(matching: .any)["dashboardProgressButton"].coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: 0.94)).tap()
+        XCTAssertTrue(app.buttons["Points and history"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["progressFitnessToggle"].exists)
+        XCTAssertEqual(app.scrollViews.count, 0)
+        screenshot(app, "Markup-progress")
+        app.buttons["dashboardPopupClose"].tap()
+        XCTAssertEqual(pointBalance(app).label, "0 points")
+    }
+
     func testManualWorkflowAndRestartPersistence() throws {
         let app = launch()
         XCTAssertEqual(app.navigationBars.count, 0)
@@ -53,7 +98,7 @@ final class GoofyNativeUITests: XCTestCase {
         screenshot(app, "Dashboard-empty-mini")
 
         // Existing anatomy/recovery interaction is preserved behind Body.
-        app.buttons["dashboard-health"].tap()
+        app.buttons["dashboard-health"].press(forDuration: 0.8)
         XCTAssertTrue(app.otherElements["bodyFrontMap"].waitForExistence(timeout: 5))
         app.otherElements["bodyFrontMap"].coordinate(withNormalizedOffset: CGVector(dx: 0.40, dy: 0.22)).tap()
         let logMuscle = app.buttons["logMuscleButton"]
@@ -63,7 +108,7 @@ final class GoofyNativeUITests: XCTestCase {
         closeTool(app)
         XCTAssertEqual(pointBalance(app).label, "0 points")
 
-        app.buttons["dashboard-health"].tap()
+        app.buttons["dashboard-health"].press(forDuration: 0.8)
         for _ in 0..<10 { app.buttons["logWaterButton"].tap() }
         closeTool(app)
         XCTAssertEqual(pointBalance(app).label, "1 point")
@@ -219,7 +264,7 @@ final class GoofyNativeUITests: XCTestCase {
     }
 
     private func planWorkout(_ app: XCUIApplication, template: String, movements: String? = nil) {
-        app.buttons["dashboard-health"].tap()
+        app.buttons["dashboard-health"].press(forDuration: 0.8)
         app.buttons["bodyWorkoutsButton"].tap()
         let plan = app.buttons["planWorkout"]
         for _ in 0..<5 { if plan.isHittable { break }; app.swipeUp() }
@@ -424,7 +469,7 @@ final class GoofyNativeUITests: XCTestCase {
         app.buttons["allTasksCard"].tap()
         XCTAssertTrue(app.staticTexts["renew passport"].exists)
         closeTool(app)
-        app.buttons["dashboard-health"].tap()
+        app.buttons["dashboard-health"].press(forDuration: 0.8)
         app.buttons["bodyWorkoutsButton"].tap()
         let plan = app.buttons["planWorkout"]
         for _ in 0..<4 { if plan.isHittable { break }; app.swipeUp() }
@@ -438,7 +483,7 @@ final class GoofyNativeUITests: XCTestCase {
         XCTAssertFalse(app.buttons["workoutDetailsToggle"].exists)
         XCTAssertEqual(app.scrollViews.count, 0)
         screenshot(app, "Dashboard-summary-workout-mini")
-        app.buttons["dashboard-health"].tap(); app.buttons["bodyWorkoutsButton"].tap()
+        app.buttons["dashboard-health"].press(forDuration: 0.8); app.buttons["bodyWorkoutsButton"].tap()
         let custom = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Walk outdoors")).firstMatch
         for _ in 0..<4 { if custom.isHittable { break }; app.swipeUp() }
         XCTAssertTrue(custom.exists); custom.tap()

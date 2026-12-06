@@ -36,7 +36,6 @@ struct GoofyBodyWaterWidgetView: View {
                                 WidgetBodyFigure(muscles: entry.snapshot.muscles, side: .back)
                             }.frame(maxWidth: .infinity, maxHeight: .infinity)
                         }.accessibilityLabel("Body, saved recovery estimates from training logs")
-                        Rectangle().fill(WidgetPalette.line).frame(width: 1)
                         HStack(spacing: large ? 8 : 5) {
                             waterMeter.frame(width: 44)
                             VStack(alignment: .leading, spacing: large ? 10 : 5) {
@@ -47,21 +46,29 @@ struct GoofyBodyWaterWidgetView: View {
                                         if large { Text("Bottle \(min(3, water / 1_500 + 1)) of 3").font(.caption2).foregroundStyle(WidgetPalette.muted) }
                                     }
                                 }.accessibilityLabel("Water details, \(water) milliliters logged today")
-                                waterActions
-                            }
+                                if !large { Spacer(minLength: 0); waterActions }
+                            }.frame(maxHeight: .infinity)
+
                         }.frame(width: large ? 115 : 112)
                     }.frame(maxHeight: .infinity)
-                    if large {
-                        HStack(spacing: 12) {
-                            legend("Early", color: .red.opacity(0.65))
-                            legend("Recovering", color: .orange.opacity(0.7))
-                            legend("Elapsed", color: WidgetPalette.fitness)
+                    HStack(alignment: .bottom, spacing: 6) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            if large {
+                                HStack(spacing: 12) {
+                                    legend("Early", color: .red.opacity(0.65))
+                                    legend("Recovering", color: .orange.opacity(0.7))
+                                    legend("Elapsed", color: WidgetPalette.fitness)
+                                }
+                            }
+                            Text("Estimated from your training logs").font(large ? .caption2 : .system(size: 9)).foregroundStyle(WidgetPalette.muted)
+                            if entry.snapshot.isStale(at: entry.date) {
+                                Text("Open Goofy to refresh today").font(.caption2).foregroundStyle(WidgetPalette.muted)
+                            }
                         }
+                        Spacer(minLength: 0)
+                        if large { waterActions }
                     }
-                    Text("Estimated from your training logs").font(large ? .caption2 : .system(size: 9)).foregroundStyle(WidgetPalette.muted)
-                    if entry.snapshot.isStale(at: entry.date) {
-                        Text("Open Goofy to refresh today").font(.caption2).foregroundStyle(WidgetPalette.muted)
-                    }
+
                 }
             } else { WidgetEmptyState(title: "Body & water", symbol: "figure.stand") }
         }.padding(large ? 16 : 12).foregroundStyle(WidgetPalette.ink).privacySensitive()

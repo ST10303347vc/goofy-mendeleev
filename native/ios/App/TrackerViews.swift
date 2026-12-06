@@ -50,6 +50,8 @@ struct DayProgressPanel: View {
     var onOpenProgress: (() -> Void)? = nil
     var showFitness = false
     var surfaceOpacity: Double = 1
+    private static let yearColor = Color(red: 0.28, green: 0.38, blue: 0.55)
+    private static let personalColor = Color(red: 0.45, green: 0.27, blue: 0.67)
 
     private static let sealFormatter: DateFormatter = {
         let f = DateFormatter()
@@ -82,8 +84,8 @@ struct DayProgressPanel: View {
         }
         .overlay(alignment: .topTrailing) {
             if let onOpenTools {
-                Button(action: onOpenTools) { Image(systemName: "line.3.horizontal").frame(width: 44, height: 44).contentShape(Rectangle()) }
-                    .buttonStyle(.plain).foregroundStyle(GoofyTheme.ink).accessibilityLabel("Tools").accessibilityIdentifier("dashboardToolsButton").padding(13)
+                Button(action: onOpenTools) { Image(systemName: "gearshape").frame(width: 44, height: 44).contentShape(Rectangle()) }
+                    .buttonStyle(.plain).foregroundStyle(GoofyTheme.ink).accessibilityLabel("Settings").accessibilityIdentifier("dashboardToolsButton").padding(13)
             }
         }
     }
@@ -127,44 +129,55 @@ struct DayProgressPanel: View {
                     if onOpenTools != nil { Color.clear.frame(width: 44, height: showFitness ? 28 : 44).accessibilityHidden(true) }
                 }
 
-                DesktopProgressRow(
-                    label: "Year progress",
-                    fraction: yearPct / 100.0,
-                    fillColor: showFitness ? Color(red: 0.28, green: 0.38, blue: 0.55) : GoofyTheme.timeFill
-                ) {
-                    Text(String(format: "%.1f%%", yearPct))
-                        .font(.system(size: 11, weight: .medium, design: .monospaced))
-                        .monospacedDigit()
-                        .foregroundStyle(GoofyTheme.ink)
-                }
-
-                DesktopProgressRow(
-                    label: "Your progress",
-                    fraction: personalPct / 100.0,
-                    fillColor: showFitness ? Color(red: 0.45, green: 0.27, blue: 0.67) : GoofyTheme.accent
-                ) {
-                    HStack(spacing: 4) {
-                        Text("\(pts) pts")
-                            .foregroundStyle(GoofyTheme.muted)
-                        Text("·")
-                            .foregroundStyle(GoofyTheme.muted)
-                        Text(String(format: "%.1f%%", personalPct))
+                if onOpenProgress != nil {
+                    HomeProgressBar(label: "Year progress", fraction: yearPct / 100, color: Self.yearColor)
+                    HomeProgressBar(label: "Your progress", fraction: personalPct / 100, color: Self.personalColor)
+                        .accessibilityElement(children: .ignore).accessibilityLabel("\(pts) \(pts == 1 ? "point" : "points")")
+                        .accessibilityValue(String(format: "%.1f%%", personalPct)).accessibilityIdentifier("pointBalance")
+                    if showFitness {
+                        HomeProgressBar(label: "Fitness progress", fraction: GoofyTrainingPlan.fitnessProgress(state: model.state, now: model.now, calendar: model.calendar) / 100, color: GoofyTheme.recGreen)
+                            .accessibilityIdentifier("fitnessProgress")
+                    }
+                } else {
+                    DesktopProgressRow(
+                        label: "Year progress",
+                        fraction: yearPct / 100.0,
+                        fillColor: Self.yearColor
+                    ) {
+                        Text(String(format: "%.1f%%", yearPct))
+                            .font(.system(size: 11, weight: .medium, design: .monospaced))
+                            .monospacedDigit()
                             .foregroundStyle(GoofyTheme.ink)
                     }
-                    .font(.system(size: 11, weight: .medium, design: .monospaced))
-                    .monospacedDigit()
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(pts) \(pts == 1 ? "point" : "points")")
-                .accessibilityValue(String(format: "%.1f%%", personalPct))
-                .accessibilityIdentifier("pointBalance")
 
-                if showFitness {
-                    DesktopProgressRow(label: "Fitness progress", fraction: GoofyTrainingPlan.fitnessProgress(state: model.state, now: model.now, calendar: model.calendar) / 100, fillColor: GoofyTheme.recGreen) {
-                        Text("\(GoofyTrainingPlan.yearlyCompletedSessions(state: model.state, now: model.now, calendar: model.calendar)) / 189 local · \(String(format: "%.1f%%", GoofyTrainingPlan.fitnessProgress(state: model.state, now: model.now, calendar: model.calendar)))")
-                            .font(.system(size: 11, weight: .medium, design: .monospaced)).monospacedDigit().foregroundStyle(GoofyTheme.ink)
+                    DesktopProgressRow(
+                        label: "Your progress",
+                        fraction: personalPct / 100.0,
+                        fillColor: Self.personalColor
+                    ) {
+                        HStack(spacing: 4) {
+                            Text("\(pts) pts")
+                                .foregroundStyle(GoofyTheme.muted)
+                            Text("·")
+                                .foregroundStyle(GoofyTheme.muted)
+                            Text(String(format: "%.1f%%", personalPct))
+                                .foregroundStyle(GoofyTheme.ink)
+                        }
+                        .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        .monospacedDigit()
                     }
-                    .accessibilityElement(children: .combine).accessibilityIdentifier("fitnessProgress")
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(pts) \(pts == 1 ? "point" : "points")")
+                    .accessibilityValue(String(format: "%.1f%%", personalPct))
+                    .accessibilityIdentifier("pointBalance")
+
+                    if showFitness {
+                        DesktopProgressRow(label: "Fitness progress", fraction: GoofyTrainingPlan.fitnessProgress(state: model.state, now: model.now, calendar: model.calendar) / 100, fillColor: GoofyTheme.recGreen) {
+                            Text("\(GoofyTrainingPlan.yearlyCompletedSessions(state: model.state, now: model.now, calendar: model.calendar)) / 189 local · \(String(format: "%.1f%%", GoofyTrainingPlan.fitnessProgress(state: model.state, now: model.now, calendar: model.calendar)))")
+                                .font(.system(size: 11, weight: .medium, design: .monospaced)).monospacedDigit().foregroundStyle(GoofyTheme.ink)
+                        }
+                        .accessibilityElement(children: .combine).accessibilityIdentifier("fitnessProgress")
+                    }
                 }
 
             }
@@ -174,6 +187,28 @@ struct DayProgressPanel: View {
         .overlay(Rectangle().stroke(GoofyTheme.line, lineWidth: 1))
         .frame(height: height)
         .fixedSize(horizontal: false, vertical: height == nil)
+    }
+}
+
+/// Soft fills preserve dark text contrast at every home progress boundary.
+private struct HomeProgressBar: View {
+    let label: String
+    let fraction: Double
+    let color: Color
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                Rectangle().fill(GoofyTheme.trackBg)
+                Rectangle().fill(color.opacity(0.30)).frame(width: geometry.size.width * min(1, max(0, fraction)))
+                HStack {
+                    Text(label)
+                    Spacer(minLength: 4)
+                    Text(String(format: "%.1f%%", fraction * 100)).monospacedDigit()
+                }.font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(GoofyTheme.ink).padding(.horizontal, 8)
+            }
+        }.frame(height: 28).background(GoofyTheme.paper)
+            .accessibilityElement(children: .combine)
     }
 }
 

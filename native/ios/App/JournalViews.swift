@@ -239,103 +239,101 @@ struct ReflectionEditor: View {
     }
 }
 
+private struct ArchiveScrollBehavior: ViewModifier {
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 16.4, *) { content.scrollBounceBehavior(.basedOnSize) }
+        else { content }
+    }
+}
+
 struct ArchiveScreen: View {
     @ObservedObject var model: GoofyModel
     @State private var search = ""
     @State private var selected: Activity?
     private var entries: [Activity] { model.state.history.filter { search.isEmpty || $0.title.localizedCaseInsensitiveContains(search) || $0.detail.localizedCaseInsensitiveContains(search) } }
-    private var days: [String] { Array(Set(entries.map { model.store?.dayKey($0.date) ?? GoofyStore.dayKey($0.date, calendar: model.calendar) })).sorted(by: >) }
+    private var groupedEntries: [(day: String, entries: [Activity])] {
+        let groups = Dictionary(grouping: entries) { model.store?.dayKey($0.date) ?? GoofyStore.dayKey($0.date, calendar: model.calendar) }
+        return groups.keys.sorted(by: >).map { (day: $0, entries: groups[$0] ?? []) }
+    }
     var body: some View {
-        List {
-            Section {
-                HStack {
-                    Text("Point balance")
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(GoofyTheme.ink)
-                    Spacer()
-                    Text("\(model.state.points)")
-                        .font(.title2.monospaced())
-                        .foregroundStyle(GoofyTheme.accent)
-                }
-                Text("Dated manual entries on this iPhone. Repeats retain earlier rewards. Task and habit deletion remove identifying details from these receipts. The point balance may include erased activity.")
-                    .font(.caption)
-                    .foregroundStyle(GoofyTheme.muted)
-            }
-            .listRowBackground(GoofyTheme.paper)
-            .listRowSeparatorTint(GoofyTheme.line)
-
-            if entries.isEmpty {
-                Text(search.isEmpty ? "Your activity will appear here after you log water, muscles, tasks, check-ins, or reflections." : "No matching activity.")
-                    .foregroundStyle(GoofyTheme.muted)
-                    .listRowBackground(GoofyTheme.paper)
-                    .listRowSeparator(.hidden)
-            }
-
-            ForEach(days, id: \.self) { day in
-                Section {
-                    ForEach(entries.filter { (model.store?.dayKey($0.date) ?? GoofyStore.dayKey($0.date, calendar: model.calendar)) == day }) { entry in
-                        Button { selected = entry } label: {
-                            HStack(alignment: .top, spacing: 12) {
-                                VStack(alignment: .leading, spacing: 5) {
-                                    Text(entry.title).font(.subheadline.weight(.medium)).foregroundStyle(GoofyTheme.ink)
-                                    Text(entry.detail).font(.caption).foregroundStyle(GoofyTheme.muted).lineLimit(3)
-                                    Text(entry.date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, calendar: model.calendar, timeZone: model.calendar.timeZone))).font(.caption2.monospaced()).foregroundStyle(GoofyTheme.muted)
-                                }
-                                Spacer(minLength: 0)
-                                if entry.points != 0 {
-                                    Text(entry.points > 0 ? "+\(entry.points)" : "\(entry.points)")
-                                        .font(.subheadline.monospaced().weight(.semibold))
-                                        .foregroundStyle(GoofyTheme.accent)
-                                        .accessibilityLabel("\(entry.points) points")
-                                }
-                            }.frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .buttonStyle(.plain)
-                        .listRowBackground(GoofyTheme.paper)
-                        .listRowSeparatorTint(GoofyTheme.line)
-                    }
-                } header: {
-                    Text(day)
-                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(GoofyTheme.muted)
+        GeometryReader { geometry in
+            ZStack {
+                ScrollView { archiveContent }
+                    .modifier(ArchiveScrollBehavior())
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .allowsHitTesting(selected == nil).accessibilityHidden(selected != nil)
+                if let entry = selected {
+                    Color.black.opacity(0.2).onTapGesture { selected = nil }.accessibilityHidden(true)
+                    ViewThatFits(in: .vertical) {
+                        activityPanel(entry).fixedSize(horizontal: false, vertical: true)
+                        ScrollView { activityPanel(entry) }
+                    }.frame(maxWidth: .infinity).padding(12)
+                        .accessibilityAddTraits(.isModal).accessibilityAction(.escape) { selected = nil }
                 }
             }
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .background(GoofyTheme.paper)
-        .navigationTitle("Archive")
-        .searchable(text: $search, prompt: "Search activity")
+        .background(GoofyTheme.paper).navigationTitle("Archive")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                NavigationLink { AboutScreen(model: model) } label: {
-                    Image(systemName: "info.circle")
-                }
-                .accessibilityLabel("About Goofy and data")
+                NavigationLink { AboutScreen(model: model) } label: { Image(systemName: "info.circle") }
+                    .accessibilityLabel("About Goofy and data")
             }
         }
-        .sheet(item: $selected) { entry in
-            NavigationStack {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
-                        Text(entry.title).font(.title2).foregroundStyle(GoofyTheme.ink)
-                        Text(entry.date.formatted(Date.FormatStyle(date: .complete, time: .shortened, calendar: model.calendar, timeZone: model.calendar.timeZone))).font(.subheadline).foregroundStyle(GoofyTheme.muted)
-                        Text(entry.detail).foregroundStyle(GoofyTheme.soft).textSelection(.enabled)
-                        if entry.points != 0 {
-                            Text("Point change: \(entry.points > 0 ? "+" : "")\(entry.points)")
-                                .font(.headline.monospaced())
-                                .foregroundStyle(GoofyTheme.ink)
-                        }
-                    }.frame(maxWidth: .infinity, alignment: .leading).padding(24)
-                }
-                .background(GoofyTheme.paper)
-                .navigationTitle("Activity")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar { Button("Done") { selected = nil } }
+    }
+
+    private var archiveContent: some View {
+        LazyVStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text("Point balance").font(.subheadline.weight(.medium))
+                Spacer()
+                Text("\(model.state.points)").font(.title2.monospaced()).foregroundStyle(GoofyTheme.accent)
             }
-            .preferredColorScheme(.light)
-            .tint(GoofyTheme.accent)
-        }
+            Text("Dated manual entries on this iPhone. Repeats retain earlier rewards. Task and habit deletion remove identifying details from these receipts. The point balance may include erased activity.")
+                .font(.caption).foregroundStyle(GoofyTheme.muted)
+            TextField("Search activity", text: $search).textFieldStyle(.plain).padding(10).overlay(Rectangle().stroke(GoofyTheme.line))
+                .accessibilityIdentifier("archiveSearch")
+            if entries.isEmpty {
+                Text(search.isEmpty ? "Your activity will appear here after you log water, muscles, tasks, check-ins, or reflections." : "No matching activity.")
+                    .font(.subheadline).foregroundStyle(GoofyTheme.muted)
+            }
+            ForEach(groupedEntries, id: \.day) { group in
+                Text(group.day).font(.caption.monospaced()).foregroundStyle(GoofyTheme.muted)
+                ForEach(group.entries) { entry in
+                    Button { selected = entry } label: {
+                        HStack(alignment: .top, spacing: 12) {
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text(entry.title).font(.subheadline.weight(.medium)).foregroundStyle(GoofyTheme.ink)
+                                Text(entry.detail).font(.caption).foregroundStyle(GoofyTheme.muted).lineLimit(3)
+                                Text(entry.date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, calendar: model.calendar, timeZone: model.calendar.timeZone)))
+                                    .font(.caption2.monospaced()).foregroundStyle(GoofyTheme.muted)
+                            }
+                            Spacer(minLength: 0)
+                            if entry.points != 0 {
+                                Text(entry.points > 0 ? "+\(entry.points)" : "\(entry.points)").font(.subheadline.monospaced().weight(.semibold))
+                                    .foregroundStyle(GoofyTheme.accent).accessibilityLabel("\(entry.points) points")
+                            }
+                        }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
+                    }.buttonStyle(.plain).accessibilityIdentifier("archiveEntry-\(entry.id)")
+                    Rectangle().fill(GoofyTheme.line).frame(height: 1)
+                }
+            }
+        }.padding(16).foregroundStyle(GoofyTheme.ink)
+    }
+
+    private func activityPanel(_ entry: Activity) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Text(entry.title).font(.headline)
+                Spacer()
+                Button("Done") { selected = nil }.frame(minWidth: 44, minHeight: 44).accessibilityIdentifier("archiveActivityDone")
+            }
+            Text(entry.date.formatted(Date.FormatStyle(date: .complete, time: .shortened, calendar: model.calendar, timeZone: model.calendar.timeZone)))
+                .font(.caption).foregroundStyle(GoofyTheme.muted)
+            Text(entry.detail).foregroundStyle(GoofyTheme.soft).textSelection(.enabled)
+            if entry.points != 0 {
+                Text("Point change: \(entry.points > 0 ? "+" : "")\(entry.points)").font(.headline.monospaced())
+            }
+        }.padding(16).background(GoofyTheme.paper).overlay(Rectangle().stroke(GoofyTheme.ink))
     }
 }
 

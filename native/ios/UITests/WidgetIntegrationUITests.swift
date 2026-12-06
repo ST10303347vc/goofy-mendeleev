@@ -6,9 +6,8 @@ final class WidgetIntegrationUITests: XCTestCase {
         let app = XCUIApplication(); app.launchArguments = ["-goofy-ui-testing", UUID().uuidString]; app.launch()
         XCTAssertTrue(app.buttons["dashboardFAB"].waitForExistence(timeout: 20)); return app
     }
-    private func openProgress(_ app: XCUIApplication) {
-        let panel = app.descendants(matching: .any).matching(identifier: "dashboardProgressButton").firstMatch
-        XCTAssertTrue(panel.waitForExistence(timeout: 5)); panel.tap()
+    private func openSettings(_ app: XCUIApplication) {
+        app.buttons["dashboardToolsButton"].tap()
         XCTAssertTrue(app.buttons["progressFitnessToggle"].waitForExistence(timeout: 5))
     }
     private func closeTool(_ app: XCUIApplication) {
@@ -24,16 +23,17 @@ final class WidgetIntegrationUITests: XCTestCase {
     }
     func testFitnessVisibilityPersistsWithoutChangingPoints() {
         let app = launch()
-        openProgress(app)
+        openSettings(app)
         let toggle = app.buttons["progressFitnessToggle"]
         XCTAssertEqual(toggle.value as? String, "On")
         toggle.tap(); XCTAssertEqual(toggle.value as? String, "Off")
-        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "fitnessProgress").firstMatch.exists)
         app.buttons["dashboardPopupClose"].tap()
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "fitnessProgress").firstMatch.exists)
         app.terminate(); app.launch() // Same explicit UUID sandbox arguments.
-        openProgress(app)
+        openSettings(app)
         XCTAssertEqual(toggle.value as? String, "Off")
         toggle.tap(); XCTAssertEqual(toggle.value as? String, "On")
+        app.buttons["dashboardPopupClose"].tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "fitnessProgress").firstMatch.exists)
         XCTAssertEqual(balance(app), "0 points")
     }
@@ -49,7 +49,7 @@ final class WidgetIntegrationUITests: XCTestCase {
         XCTAssertTrue(setting.isHittable); XCTAssertEqual(setting.value as? String, "1")
         setting.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap(); XCTAssertEqual(setting.value as? String, "0")
         closeTool(app)
-        openProgress(app); XCTAssertEqual(app.buttons["progressFitnessToggle"].value as? String, "Off")
+        openSettings(app); XCTAssertEqual(app.buttons["progressFitnessToggle"].value as? String, "Off")
         app.buttons["dashboardPopupClose"].tap()
         app.buttons["allTasksCard"].tap()
         XCTAssertTrue(app.staticTexts["Keep my plan"].waitForExistence(timeout: 5))
