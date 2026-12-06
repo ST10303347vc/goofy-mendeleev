@@ -23,5 +23,15 @@ jobs:
         run: swift build --package-path native/macos
       - name: Test native Mac backend lifecycle
         run: swift test --package-path native/macos
-      - name: Build Goofy iPhone simulator prototype
-        run: xcodebuild -project native/ios/GoofyNative.xcodeproj -scheme GoofyNative -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -configuration Debug CODE_SIGNING_ALLOWED=NO build
+      - name: Test Goofy on a small iPhone simulator
+        run: |
+          set -eu
+          id=$(xcrun simctl create "Goofy UI" com.apple.CoreSimulator.SimDeviceType.iPhone-13-mini)
+          trap 'xcrun simctl delete "$id"' EXIT
+          xcodebuild test -project native/ios/GoofyNative.xcodeproj -scheme GoofyNative \
+            -destination "id=$id" -parallel-testing-enabled NO
+      - name: Check unsigned iOS Release archive
+        run: |
+          xcodebuild analyze archive -project native/ios/GoofyNative.xcodeproj -scheme GoofyNative \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Goofy.xcarchive" CODE_SIGNING_ALLOWED=NO
