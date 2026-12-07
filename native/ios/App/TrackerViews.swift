@@ -12,6 +12,7 @@ struct HealthScreen: View {
     @State private var showingWorkouts = false
     @State private var showingWeight = false
     @AccessibilityFocusState private var weightFocused: Bool
+    @AccessibilityFocusState private var workoutsFocused: Bool
 
     var body: some View {
         ZStack {
@@ -27,7 +28,7 @@ struct HealthScreen: View {
                 Button { showingWeight = true } label: { WeightSummaryRow(state: model.state) }
                     .accessibilityIdentifier("bodyWeightRow").accessibilityFocused($weightFocused)
                 HStack(spacing: 10) {
-                    BodyVectorPanel(model: model, selectedMuscle: $selectedMuscle, openWorkouts: { showingWorkouts = true })
+                    BodyVectorPanel(model: model, selectedMuscle: $selectedMuscle, openWorkouts: { showingWorkouts = true }, workoutsFocused: $workoutsFocused)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     WaterColumnView(model: model).frame(width: 62).frame(maxHeight: .infinity)
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -37,11 +38,9 @@ struct HealthScreen: View {
             if showingWeight { WeightTrendScreen(model: model) { showingWeight = false } }
         }.background(GoofyTheme.paper.ignoresSafeArea()).toolbar(.hidden, for: .navigationBar)
             .onChange(of: showingWeight) { if !$0 { weightFocused = true } }
+            .onChange(of: showingWorkouts) { if !$0 { workoutsFocused = true } }
             .fullScreenCover(isPresented: $showingWorkouts) {
-                NavigationStack {
-                    GoofyWorkoutView(model: model)
-                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { showingWorkouts = false }.accessibilityIdentifier("bodyWorkoutsDone") } }
-                }
+                NavigationStack { GoofyWorkoutView(model: model, close: { showingWorkouts = false }) }
             }
     }
 }
@@ -256,6 +255,7 @@ private struct BodyVectorPanel: View {
     @ObservedObject var model: GoofyModel
     @Binding var selectedMuscle: MuscleGroup?
     let openWorkouts: () -> Void
+    var workoutsFocused: AccessibilityFocusState<Bool>.Binding
 
     var body: some View {
         let recoveries = model.allRecoveries
@@ -269,7 +269,7 @@ private struct BodyVectorPanel: View {
                     .foregroundStyle(GoofyTheme.muted)
                 Spacer()
                 Button(action: openWorkouts) { WeightActionLabel(title: "Workouts") }
-                    .buttonStyle(.plain).accessibilityIdentifier("bodyWorkoutsButton")
+                    .buttonStyle(.plain).accessibilityIdentifier("bodyWorkoutsButton").accessibilityFocused(workoutsFocused)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)

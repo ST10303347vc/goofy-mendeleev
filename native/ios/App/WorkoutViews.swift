@@ -62,6 +62,7 @@ private struct WorkoutLogTarget: Identifiable {
 }
 struct GoofyWorkoutView: View {
     @ObservedObject var model: GoofyModel
+    let close: () -> Void
     @State private var selection: WorkoutLogTarget?
     @State private var planTarget: WorkoutPlanTarget?
     @State private var cancelling: WorkoutReceipt?
@@ -69,12 +70,6 @@ struct GoofyWorkoutView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                HStack {
-                    Spacer(minLength: 0)
-                    NavigationLink { AccessibleMuscleList(model: model) } label: { WeightActionLabel(title: "Muscles") }
-                        .buttonStyle(.plain).accessibilityIdentifier("muscleListLink")
-                }
-
                 WorkoutHeroView(model: model) {
                     let next = GoofyTrainingPlan.nextSession(state: model.state, now: model.now, calendar: model.calendar)
                     selection = WorkoutLogTarget(session: next.session, day: model.store?.dayKey(next.date) ?? GoofyStore.dayKey(next.date, calendar: model.calendar))
@@ -153,7 +148,8 @@ struct GoofyWorkoutView: View {
                     }.paperCard()
                 }
             }.padding(20)
-        }.background(GoofyTheme.paper).navigationTitle("Workouts")
+        }.safeAreaInset(edge: .top, spacing: 0) { WorkoutHeader(model: model, close: close) }
+            .background(GoofyTheme.paper).toolbar(.hidden, for: .navigationBar)
         .sheet(item: $selection) { target in
             NavigationStack { WorkoutLogSheet(model: model, session: target.session, scheduledDay: target.day) }
         }
@@ -165,6 +161,32 @@ struct GoofyWorkoutView: View {
             }
             Button("Keep plan", role: .cancel) { cancelling = nil }
         }
+    }
+}
+
+private struct WorkoutHeader: View {
+    @ObservedObject var model: GoofyModel
+    let close: () -> Void
+    @AccessibilityFocusState private var titleFocused: Bool
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button(action: close) { WeightActionLabel(title: "Body") }
+                .buttonStyle(.plain).accessibilityIdentifier("bodyWorkoutsDone")
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text("Workouts").font(.headline).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity)
+                .accessibilityAddTraits(.isHeader).accessibilityIdentifier("workoutsTitle")
+                .accessibilityFocused($titleFocused)
+            NavigationLink { AccessibleMuscleList(model: model).toolbar(.visible, for: .navigationBar) } label: {
+                WeightActionLabel(title: "Muscles")
+            }.buttonStyle(.plain).accessibilityIdentifier("muscleListLink")
+                .frame(maxWidth: .infinity, alignment: .trailing)
+        }.padding(.horizontal, 12).padding(.vertical, 8)
+            .background(GoofyTheme.paper)
+            .overlay(alignment: .bottom) { Rectangle().fill(GoofyTheme.line).frame(height: 1) }
+            .onAppear { titleFocused = true }
     }
 }
 
