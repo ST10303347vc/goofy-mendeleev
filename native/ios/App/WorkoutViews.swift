@@ -69,6 +69,12 @@ struct GoofyWorkoutView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
+                HStack {
+                    Spacer(minLength: 0)
+                    NavigationLink { AccessibleMuscleList(model: model) } label: { WeightActionLabel(title: "Muscles") }
+                        .buttonStyle(.plain).accessibilityIdentifier("muscleListLink")
+                }
+
                 WorkoutHeroView(model: model) {
                     let next = GoofyTrainingPlan.nextSession(state: model.state, now: model.now, calendar: model.calendar)
                     selection = WorkoutLogTarget(session: next.session, day: model.store?.dayKey(next.date) ?? GoofyStore.dayKey(next.date, calendar: model.calendar))

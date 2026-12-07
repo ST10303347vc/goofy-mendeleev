@@ -16,21 +16,18 @@ struct HealthScreen: View {
     var body: some View {
         ZStack {
             VStack(spacing: 10) {
-                HStack(spacing: 8) {
-                    Button { if let dismissDashboard { dismissDashboard() } else { dismiss() } } label: { WeightActionLabel(title: "Home") }
-                        .accessibilityIdentifier("dashboardToolDone")
-                    Text("Body").font(.headline)
-                    Spacer(minLength: 0)
-                }
-                HStack(spacing: 8) {
-                    NavigationLink { AccessibleMuscleList(model: model).toolbar(.visible, for: .navigationBar) } label: { WeightActionLabel(title: "Muscles") }.accessibilityIdentifier("muscleListLink")
-                    Button { showingWorkouts = true } label: { WeightActionLabel(title: "Workouts") }.accessibilityIdentifier("bodyWorkoutsButton")
-                    Spacer(minLength: 0)
+                ZStack {
+                    Text("Body").font(.headline).accessibilityAddTraits(.isHeader)
+                    HStack {
+                        Button { if let dismissDashboard { dismissDashboard() } else { dismiss() } } label: { WeightActionLabel(title: "Home") }
+                            .accessibilityIdentifier("dashboardToolDone")
+                        Spacer(minLength: 0)
+                    }
                 }
                 Button { showingWeight = true } label: { WeightSummaryRow(state: model.state) }
                     .accessibilityIdentifier("bodyWeightRow").accessibilityFocused($weightFocused)
                 HStack(spacing: 10) {
-                    BodyVectorPanel(model: model, selectedMuscle: $selectedMuscle)
+                    BodyVectorPanel(model: model, selectedMuscle: $selectedMuscle, openWorkouts: { showingWorkouts = true })
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     WaterColumnView(model: model).frame(width: 62).frame(maxHeight: .infinity)
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -258,29 +255,24 @@ private struct DesktopProgressRow<RightContent: View>: View {
 private struct BodyVectorPanel: View {
     @ObservedObject var model: GoofyModel
     @Binding var selectedMuscle: MuscleGroup?
+    let openWorkouts: () -> Void
 
     var body: some View {
         let recoveries = model.allRecoveries
-        let fatiguedCount = recoveries.values.filter { $0.state == .fatigued }.count
-        let recoveringCount = recoveries.values.filter { $0.state == .recovering }.count
-        let readyCount = recoveries.values.filter { $0.state == .ready }.count
 
         VStack(spacing: 0) {
             // Header strip
             HStack {
                 Text("BODY")
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.caption.weight(.semibold))
                     .tracking(1.2)
                     .foregroundStyle(GoofyTheme.muted)
                 Spacer()
-                Text(recoveries.values.allSatisfy { $0.hoursSince == nil } ? "NO MANUAL LOGS" : tallyText(fatigued: fatiguedCount, recovering: recoveringCount, ready: readyCount))
-                    .font(.system(size: 9.5, weight: .medium, design: .monospaced))
-                    .monospacedDigit()
-                    .foregroundStyle(GoofyTheme.muted)
-                    .lineLimit(1)
+                Button(action: openWorkouts) { WeightActionLabel(title: "Workouts") }
+                    .buttonStyle(.plain).accessibilityIdentifier("bodyWorkoutsButton")
             }
             .padding(.horizontal, 10)
-            .frame(height: 30)
+            .padding(.vertical, 6)
             .background(GoofyTheme.paper)
             .overlay(alignment: .bottom) {
                 Rectangle().fill(GoofyTheme.line).frame(height: 1)
@@ -392,34 +384,24 @@ private struct BodyVectorPanel: View {
                                 LegendSwatch(color: GoofyTheme.recOrange, label: "Recovering")
                                 LegendSwatch(color: GoofyTheme.recGreen, label: "Elapsed")
                             }
-                            Text("Estimates only · use Muscles for an accessible list")
-                                .font(.system(size: 9.5))
+                            Text("Muscle list in Workouts")
+                                .font(.caption2)
                                 .foregroundStyle(GoofyTheme.muted)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.85)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }
                 .padding(.horizontal, 10)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity)
             }
-            .frame(height: 54)
+            .frame(minHeight: 54)
             .background(GoofyTheme.paper)
         }
         .background(GoofyTheme.paper)
         .overlay(Rectangle().stroke(GoofyTheme.line, lineWidth: 1))
     }
 
-    private func tallyText(fatigued: Int, recovering: Int, ready: Int) -> String {
-        if fatigued == 0 && recovering == 0 {
-            return "\(ready) ESTIMATES"
-        }
-        var parts: [String] = []
-        if fatigued > 0 { parts.append("\(fatigued) EARLY") }
-        if recovering > 0 { parts.append("\(recovering) REC") }
-        parts.append("\(ready) ELAPSED")
-        return parts.joined(separator: " · ")
-    }
 
     private func color(for state: MuscleRecoveryState) -> Color {
         switch state {
@@ -928,9 +910,18 @@ struct TaskEditor: View {
 
 struct AccessibleMuscleList: View {
     @ObservedObject var model: GoofyModel
+    private var recoverySummary: String {
+        let values = model.allRecoveries.values
+        if values.allSatisfy({ $0.hoursSince == nil }) { return "No manual logs" }
+        let early = values.filter { $0.state == .fatigued && $0.hoursSince != nil }.count
+        let recovering = values.filter { $0.state == .recovering && $0.hoursSince != nil }.count
+        let elapsed = values.filter { $0.state == .ready && $0.hoursSince != nil }.count
+        return "\(early) early · \(recovering) recovering · \(elapsed) elapsed"
+    }
     var body: some View {
         List {
             Section {
+                Text(recoverySummary).font(.headline)
                 Text("These are rough elapsed-time estimates from manual logs, not measured recovery or medical advice. Readiness also depends on symptoms, sleep, effort and your own circumstances. No log means no estimate.")
                     .font(.footnote)
             }
