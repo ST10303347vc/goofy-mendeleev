@@ -27,7 +27,7 @@ struct WeightSummaryRow: View {
             }.chartYScale(domain: .automatic(includesZero: false)).chartXAxis(.hidden).chartYAxis(.hidden).frame(width: 76, height: 36).accessibilityHidden(true)
             Image(systemName: "chevron.right").accessibilityHidden(true)
         }.foregroundStyle(GoofyTheme.ink).padding(12).frame(maxWidth: .infinity, alignment: .leading)
-            .background(GoofyTheme.paper).overlay(Rectangle().stroke(GoofyTheme.line))
+            .background(GoofyTheme.paper).overlay(Rectangle().stroke(GoofyTheme.line)).contentShape(Rectangle())
     }
 }
 
@@ -35,10 +35,12 @@ struct WeightSummaryRow: View {
 struct WeightPopup<Content: View>: View {
     let title: String
     let close: () -> Void
-    var minimumContentHeight: CGFloat = 0
+    var closeTitle = "Cancel"
+    var closeIdentifier = "weightCancel"
+    var focusRevision = 0
     @ViewBuilder let content: () -> Content
     @AccessibilityFocusState private var focused: Bool
-    @State private var contentHeight: CGFloat = 320
+    @State private var contentHeight: CGFloat = 80
     var body: some View {
         GeometryReader { geometry in
             ZStack {
@@ -46,22 +48,28 @@ struct WeightPopup<Content: View>: View {
                 panel {
                     ScrollView {
                         content().padding(16).fixedSize(horizontal: false, vertical: true)
-                            .background(GeometryReader { proxy in Color.clear.preference(key: WeightPopupHeight.self, value: proxy.size.height) })
+                            .background {
+                                GeometryReader { proxy in
+                                    Color.clear
+                                        .onAppear { contentHeight = proxy.size.height }
+                                        .onChange(of: proxy.size.height) { contentHeight = $0 }
+                                }
+                            }
                     }.modifier(WeightOverflowBounce())
-                        .frame(height: min(max(contentHeight, minimumContentHeight), max(60, geometry.size.height - 100)))
+                        .frame(height: min(contentHeight, max(60, geometry.size.height - 100)))
                 }.frame(maxWidth: 420).padding(16).frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .onPreferenceChange(WeightPopupHeight.self) { contentHeight = $0 }
 
             }.frame(width: geometry.size.width, height: geometry.size.height)
         }.accessibilityElement(children: .contain).accessibilityAddTraits(.isModal)
             .accessibilityAction(.escape, close).onAppear { focused = true }
+            .onChange(of: focusRevision) { _ in focused = true }
     }
     private func panel<Inner: View>(@ViewBuilder inner: () -> Inner) -> some View {
         VStack(spacing: 0) {
             HStack {
                 Text(title).font(.headline).accessibilityAddTraits(.isHeader).accessibilityFocused($focused)
                 Spacer(minLength: 0)
-                Button(action: close) { Text("Cancel").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityIdentifier("weightCancel")
+                Button(action: close) { Text(closeTitle).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityIdentifier(closeIdentifier)
             }.padding(.horizontal, 16)
             Rectangle().fill(GoofyTheme.line).frame(height: 1)
             inner()
@@ -85,7 +93,7 @@ struct WeightEditor: View {
     var body: some View {
         WeightPopup(title: choosingDate ? "Measurement date" : isTarget ? "Weight target" : entry == nil ? "Log weight" : "Edit weight", close: {
             if choosingDate { date = dateBeforeSelection; choosingDate = false } else { close() }
-        }, minimumContentHeight: choosingDate ? 380 : 0) {
+        }) {
             VStack(alignment: .leading, spacing: 12) {
                 if choosingDate {
                     dateSelector
@@ -153,11 +161,15 @@ struct WeightEditor: View {
 
 struct WeightTrendScreen: View {
     @ObservedObject var model: GoofyModel
+    let close: () -> Void
     @State private var period = 30
     @State private var editor = false
     @State private var target = false
+    @State private var history = false
     @State private var editing: WeightEntry?
     @AccessibilityFocusState private var actionFocused: Bool
+    @AccessibilityFocusState private var historyFocused: Bool
+    @State private var historyFocusRevision = 0
     @State private var deleting: WeightEntry?
     private var entries: [WeightEntry] { weightEntries(model.state) }
     private var visible: [WeightEntry] {
@@ -167,10 +179,12 @@ struct WeightTrendScreen: View {
     }
     var body: some View {
         ZStack {
-            ScrollView {
+            WeightPopup(title: "Weight", close: close, closeTitle: "Close", closeIdentifier: "weightClose") {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack(spacing: 0) {
-                        periodButton("Week", days: 7); periodButton("Month", days: 30); periodButton("Year", days: 365)
+                        periodButton("Week", days: 7)
+                        periodButton("Month", days: 30)
+                        periodButton("Year", days: 365)
                     }
                     if let latest = entries.last {
                         Text(weightText(latest.kilograms, unit: model.state.weightUnit)).font(.title2).monospacedDigit()
@@ -178,27 +192,45 @@ struct WeightTrendScreen: View {
                     }
                     WeightTrendChart(entries: visible, target: model.state.weightTargetKG, unit: model.state.weightUnit, calendar: model.calendar, start: model.calendar.date(byAdding: .day, value: -(period - 1), to: model.now)!, end: model.now)
                     if visible.isEmpty { Text("No measurements in this period.").foregroundStyle(GoofyTheme.muted) }
-                    HStack {
-                        Button { editing = nil; target = false; editor = true } label: { WeightActionLabel(title: "Log weight") }.buttonStyle(.plain).accessibilityIdentifier("trendLogWeight").accessibilityFocused($actionFocused)
-                        Spacer()
-                        Button { target = true; editor = true } label: { WeightActionLabel(title: model.state.weightTargetKG == nil ? "Set target" : "Edit target") }.buttonStyle(.plain).accessibilityIdentifier("weightTarget")
-                    }.frame(minHeight: 44)
-                    if let kg = model.state.weightTargetKG { Text("Target · \(weightText(kg, unit: model.state.weightUnit))").font(.subheadline).monospacedDigit() }
-                    Text("History").font(.headline).accessibilityAddTraits(.isHeader)
-                    ForEach(entries.reversed()) { entry in
-                        WeightHistoryRow(entry: entry, unit: model.state.weightUnit, edit: { editing = entry; target = false; editor = true }, delete: { deleting = entry })
+                    if let kg = model.state.weightTargetKG {
+                        Label("Goal · \(weightText(kg, unit: model.state.weightUnit))", systemImage: "flag.fill")
+                            .font(.subheadline).monospacedDigit().foregroundStyle(GoofyTheme.ink)
+                            .padding(8).overlay(Rectangle().stroke(GoofyTheme.gold, lineWidth: 2))
                     }
-                    Text("Manual measurements only. Weight and targets never earn points or appear in widgets or AI summaries. Private exports include them.").font(.caption).foregroundStyle(GoofyTheme.muted)
-                }.padding(16)
-            }.modifier(WeightOverflowBounce()).accessibilityHidden(editor).allowsHitTesting(!editor)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) { actions }
+                        VStack(alignment: .leading, spacing: 8) { actions }
+                    }
+                    Button { history = true } label: {
+                        HStack { Text("History"); Spacer(); Image(systemName: "chevron.right") }
+                            .padding(12).frame(minHeight: 44).overlay(Rectangle().stroke(GoofyTheme.line)).contentShape(Rectangle())
+                    }.buttonStyle(.plain).accessibilityIdentifier("weightShowHistory").accessibilityFocused($historyFocused)
+                }
+            }.opacity(editor || history ? 0 : 1).accessibilityHidden(editor || history).allowsHitTesting(!editor && !history)
+            if history {
+                WeightPopup(title: "Weight history", close: { history = false }, closeTitle: "Close", closeIdentifier: "weightHistoryClose", focusRevision: historyFocusRevision) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        if entries.isEmpty { Text("No measurements yet.") }
+                        ForEach(entries.reversed()) { entry in
+                            WeightHistoryRow(entry: entry, unit: model.state.weightUnit, edit: { editing = entry; target = false; editor = true }, delete: { deleting = entry })
+                        }
+                        Text("Manual measurements. Private exports include weight and goals.").font(.caption).foregroundStyle(GoofyTheme.muted)
+                    }
+                }.opacity(editor ? 0 : 1).accessibilityHidden(editor).allowsHitTesting(!editor)
+            }
             if editor { WeightEditor(model: model, entry: editing, isTarget: target) { editor = false } }
-        }.background(GoofyTheme.paper).navigationTitle("Weight").navigationBarTitleDisplayMode(.inline)
-            .toolbar(editor ? .hidden : .visible, for: .navigationBar)
-            .onChange(of: editor) { if !$0 { actionFocused = true } }
+        }.onChange(of: editor) { if !$0 { if history { historyFocusRevision += 1 } else { actionFocused = true } } }
+            .onChange(of: history) { if !$0 { historyFocused = true } }
             .alert("Delete weight?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
                 Button("Cancel", role: .cancel) { deleting = nil }
                 Button("Delete weight", role: .destructive) { if let entry = deleting { model.perform { try $0.deleteWeight(id: entry.id) } }; deleting = nil }
             } message: { Text("Removes this measurement from the current tracker. Earlier recovery copies and external exports may retain it.") }
+    }
+    @ViewBuilder private var actions: some View {
+        Button { editing = nil; target = false; editor = true } label: { WeightActionLabel(title: "Log weight") }
+            .buttonStyle(.plain).accessibilityIdentifier("trendLogWeight").accessibilityFocused($actionFocused)
+        Button { target = true; editor = true } label: { WeightActionLabel(title: model.state.weightTargetKG == nil ? "Set goal" : "Edit goal") }
+            .buttonStyle(.plain).accessibilityIdentifier("weightTarget")
     }
     private func periodButton(_ title: String, days: Int) -> some View {
         Button { period = days } label: { WeightSelectionLabel(title: title, selected: period == days) }.buttonStyle(.plain)
@@ -217,7 +249,7 @@ private struct WeightHistoryRow: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(weightText(entry.kilograms, unit: unit)).monospacedDigit()
                     Text(entry.day).font(.caption)
-                }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
             }.accessibilityLabel("Edit \(weightText(entry.kilograms, unit: unit)), \(entry.day)").accessibilityIdentifier("weightHistory-\(entry.day)")
             Button(action: delete) { Image(systemName: "trash").frame(width: 44, height: 44) }
                 .accessibilityLabel("Delete weight, \(entry.day)").accessibilityIdentifier("weightDelete-\(entry.day)")
@@ -244,18 +276,14 @@ private struct WeightTrendChart: View {
                     .accessibilityLabel(entry.day).accessibilityValue(weightText(entry.kilograms, unit: unit))
             }
             if let target {
-                RuleMark(y: .value("Target", unit.display(target))).foregroundStyle(GoofyTheme.muted).lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                    .accessibilityLabel("Target").accessibilityValue(weightText(target, unit: unit))
+                RuleMark(y: .value("Goal", unit.display(target))).foregroundStyle(GoofyTheme.gold).lineStyle(StrokeStyle(lineWidth: 2, dash: [6, 3]))
+                    .accessibilityLabel("Goal").accessibilityValue(weightText(target, unit: unit))
             }
         }.chartXScale(domain: calendar.startOfDay(for: start)...calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: end))!).chartYScale(domain: .automatic(includesZero: false)).chartYAxisLabel(unit.rawValue).frame(height: 210)
             .accessibilityIdentifier("weightTrendChart")
     }
 }
 
-private struct WeightPopupHeight: PreferenceKey {
-    static var defaultValue: CGFloat = 320
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
-}
 private struct WeightOverflowBounce: ViewModifier {
     @ViewBuilder func body(content: Content) -> some View {
         if #available(iOS 16.4, *) { content.scrollBounceBehavior(.basedOnSize) }
@@ -263,7 +291,7 @@ private struct WeightOverflowBounce: ViewModifier {
     }
 }
 
-private struct WeightActionLabel: View {
+struct WeightActionLabel: View {
     let title: String
     var primary = false
     var enabled = true

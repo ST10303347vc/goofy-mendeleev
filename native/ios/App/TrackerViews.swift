@@ -6,39 +6,46 @@ import UIKit
 
 struct HealthScreen: View {
     @ObservedObject var model: GoofyModel
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dismissDashboard) private var dismissDashboard
     @State private var selectedMuscle: MuscleGroup? = nil
     @State private var showingWorkouts = false
+    @State private var showingWeight = false
+    @AccessibilityFocusState private var weightFocused: Bool
 
     var body: some View {
-        VStack(spacing: 10) {
-            NavigationLink { WeightTrendScreen(model: model) } label: { WeightSummaryRow(state: model.state) }.buttonStyle(.plain).accessibilityIdentifier("bodyWeightRow")
-            HStack(spacing: 10) {
-                BodyVectorPanel(model: model, selectedMuscle: $selectedMuscle)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                WaterColumnView(model: model)
-                    .frame(width: 62)
-                    .frame(maxHeight: .infinity)
+        ZStack {
+            VStack(spacing: 10) {
+                HStack(spacing: 8) {
+                    Button { if let dismissDashboard { dismissDashboard() } else { dismiss() } } label: { WeightActionLabel(title: "Home") }
+                        .accessibilityIdentifier("dashboardToolDone")
+                    Text("Body").font(.headline)
+                    Spacer(minLength: 0)
+                }
+                HStack(spacing: 8) {
+                    NavigationLink { AccessibleMuscleList(model: model).toolbar(.visible, for: .navigationBar) } label: { WeightActionLabel(title: "Muscles") }.accessibilityIdentifier("muscleListLink")
+                    Button { showingWorkouts = true } label: { WeightActionLabel(title: "Workouts") }.accessibilityIdentifier("bodyWorkoutsButton")
+                    Spacer(minLength: 0)
+                }
+                Button { showingWeight = true } label: { WeightSummaryRow(state: model.state) }
+                    .accessibilityIdentifier("bodyWeightRow").accessibilityFocused($weightFocused)
+                HStack(spacing: 10) {
+                    BodyVectorPanel(model: model, selectedMuscle: $selectedMuscle)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    WaterColumnView(model: model).frame(width: 62).frame(maxHeight: .infinity)
+                }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            }.buttonStyle(.plain).padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 10)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityHidden(showingWeight).allowsHitTesting(!showingWeight)
+            if showingWeight { WeightTrendScreen(model: model) { showingWeight = false } }
+        }.background(GoofyTheme.paper.ignoresSafeArea()).toolbar(.hidden, for: .navigationBar)
+            .onChange(of: showingWeight) { if !$0 { weightFocused = true } }
+            .fullScreenCover(isPresented: $showingWorkouts) {
+                NavigationStack {
+                    GoofyWorkoutView(model: model)
+                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { showingWorkouts = false }.accessibilityIdentifier("bodyWorkoutsDone") } }
+                }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .padding(.horizontal, 12)
-        .padding(.top, 8)
-        .padding(.bottom, 10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(GoofyTheme.paper.ignoresSafeArea())
-        .navigationTitle("Body")
-        .navigationBarTitleDisplayMode(.inline)
-         .toolbar {
-            ToolbarItem(placement: .primaryAction) { NavigationLink("Muscles") { AccessibleMuscleList(model: model) }.accessibilityIdentifier("muscleListLink") }
-            ToolbarItem(placement: .primaryAction) { Button("Workouts") { showingWorkouts = true }.accessibilityIdentifier("bodyWorkoutsButton") }
-        }
-        .sheet(isPresented: $showingWorkouts) {
-            NavigationStack {
-                GoofyWorkoutView(model: model)
-                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { showingWorkouts = false }.accessibilityIdentifier("bodyWorkoutsDone") } }
-            }
-        }
     }
 }
 
