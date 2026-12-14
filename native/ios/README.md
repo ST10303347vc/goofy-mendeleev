@@ -29,15 +29,17 @@ mini, while long plans and large text can scroll. Progress, workout and water
 popups have sharp edges, a close button and VoiceOver escape.
 Their backdrop blocks home actions while open. Coach-led boxing and
 summary-only plans remain static. Home does not expand into exercise details.
-Swipe the priority surface to browse open priorities, including nested steps.
-Tap it to see all tasks. Body contains workout planning, muscle recovery
-and water logging. Journal and Archive are in the top menu. The bottom-right
-plus opens Add and AI. The water meter sits beneath Body and above the plus.
-Tap the drop to log the established 150 ml increment. Hold it for centered
-Week/calendar-Month history and the established logging control, including at
-the daily cap. A named accessibility action opens details without holding. Selected priority notes and actual step titles with
-completion indicators share one swipeable priority surface with one All tasks action. Home fits the mini
-without scrolling at default text size. Accessibility text can overflow.
+The compact Home card shows one open task. Swipe up or down within the card to
+browse priorities (including nested steps), followed by other open top-level
+tasks. Tap the card for the full Tasks page. On Home, swipe right
+for Tasks or left for Body. The body figure rotates on tap and opens Body on
+hold. The compact priority card sits at the top of the left column. The original
+narrow body panel sits at the top of the right column.
+
+The water meter beneath the body logs 150 ml per tap. Hold it for centered
+week or calendar-month history, or use the Water details accessibility action.
+The bottom-right plus opens Add and AI. Journal and Archive are in the top
+menu. Body contains workout planning, muscle recovery and water logging.
 
 Body opens as a full screen with a centered title and square Home control. Workouts opens from the anatomy header and provides Muscles access. Weight is available through its compact row even when fitness is hidden. The centered Weight popup shows trends with a labeled gold goal line, a gold Goal control for viewing and editing, and a square plus for logging. Measurement history opens in a separate scrollable centered popup. Its centered square editor keeps drafts while an inline system date wheel opens; only overflow scrolls. Weight and targets are independent of points, activity receipts, HealthKit, widgets and AI summaries. They are included in the protected local tracker and readable JSON backups. Old iPhone stores default to no measurements or target. Erasing the archive retains weight; deleting individual measurements removes them from the current tracker, while Erase all data also removes targets and internal recovery copies. External exports remain under your control.
 
@@ -335,3 +337,102 @@ Exported/inspected: `/tmp/goofy-name-count-b-mini.png`,
 `/tmp/goofy-name-count-delivery-build.log`. Only workout row presentation,
 relevant UI tests and this checkpoint changed. No Start button was added.
 No other application changes, push or deployment are authorized.
+
+## Home task card and body pod · 7 December 2026
+
+Ushe’s Home redesign, owned by Codex on `codex/goofy-ios-readiness` at base
+`b7cfe6f`. The existing priority pager fills a tall column. The body control
+rotates on tap and opens recovery on hold. The implementation checkpoint covers
+a compact task pager and a rectangular body panel with a rightward conduit.
+Local acceptance covers independent card paging, both full-page swipes and
+return, existing body and water controls, and reflow on a small iPhone.
+The freed space is for a future sleep tracker.
+
+Local verification passed on the iPhone mini simulator. Five targeted UI cases
+covered task paging, full-screen swipes and return, the Body shortcut, figure
+rotation and hold, Settings, water logging/history and access at the largest
+accessibility text size. The acceptance run is at
+`/tmp/goofy-home-pod-accepted.xcresult` and the populated Home preview is at
+`/tmp/goofy-home-tasks-and-body.png`. Physical-device acceptance remains open.
+
+### Finger-tracked pages and the Home annotation
+
+7 December 2026, Codex, same branch and base. Ushe requested that dragging
+Home reveal the actual Tasks or Body page before release. Acceptance includes
+a short drag returning Home, committed drags in both directions, local task
+paging, the original body scale and a fresh populated screenshot for marking up
+the pipe. The pipe design awaits that annotation.
+
+Five targeted small-iPhone simulator tests passed on the corrected build.
+The slow drag revealed the live Tasks page before release, a short drag
+returned Home, and swiping the other way opened Body. The figure kept its
+orientation through the drags. Task browsing, return controls, water logging
+and the largest accessibility text size passed. The original Home figure
+width and 8-point insets determine the figure scale. Results are in
+`/tmp/goofy-home-pod-swipe-home-final.xcresult`. The populated Home screenshot
+was opened in Preview for Ushe’s pipe annotation. Physical-device review and
+the pipe design remain open.
+
+
+### Restore the original Home columns · 7 December 2026
+
+Ushe requested the original Home geometry with only the priority card shortened.
+Codex owns the correction on `codex/goofy-ios-readiness`, base `b7cfe6f`.
+The reference is the Home view in that commit, including the right-hand body
+rectangle, the water control beneath it and the spacing above the two columns.
+Local acceptance compares those controls on the same small simulator, checks the
+short card and page swipes, and captures a populated Home for review.
+
+The original and restored simulator screenshots matched pixel for pixel across
+the body rectangle, water control, workout row and plus button. Five targeted
+UI tests passed (`/tmp/goofy-home-pod-original-columns.xcresult`). The populated
+priority paging test passed again after tightening the page-count spacing
+(`/tmp/goofy-home-pod-compact-original-final.xcresult`). The final screenshot
+is in Pictures as `Goofy Home - compact priority.png` for Ushe’s annotation.
+
+### Annotated Home refinements · 7 December 2026
+
+Codex, `codex/goofy-ios-readiness`, base `b7cfe6f`. Ushe’s five markers
+place a stronger FRONT/BACK pod at the foot of the original right panel and a
+pipe through its right border to the screen edge. The compact left card should
+show a plain index, title, current subtask and percentage. Acceptance covers
+vertical task browsing in both directions, horizontal page navigation, original
+body/water positions and a populated screenshot.
+
+The populated iPhone mini screenshot shows the first open child beneath the
+task name, its progress, the plain index and the gold FRONT pod connected to
+the screen edge. Simulator checks covered water, both full-page gestures,
+portrait layout and the Body page at accessibility sizes. The final card
+gesture passed up/down browsing, horizontal page navigation and paging at
+the largest accessibility text size (`/tmp/goofy-home-pod-annotated-card-drag.xcresult`).
+The subtask and percentage preview passed separately
+(`/tmp/goofy-home-pod-annotated-step-preview.xcresult`).
+
+### Incoming body signal · 7 December 2026
+
+Codex on `codex/goofy-ios-readiness` at `b7cfe6f`. Ushe’s second pod markup
+requests the atlas palette, visible right-to-left travel, and two horizontal
+border extensions from the port to the trailing edge. The local checkpoint
+covers the pod and the panel border. Verify the motion on the small simulator,
+the static Reduce Motion state, and the existing body gestures.
+
+Two targeted UI tests passed on the small iPhone simulator
+(`/tmp/goofy-home-pod-incoming-signal.xcresult`). A recording showed the
+highlight progressing left from the screen edge into the dark inlet, with the
+upper and lower border extensions visible. The review page in Pictures pairs
+the full Home screenshot with an animated detail from that recording.
+The Reduce Motion branch specifies a stationary highlight and paused timeline;
+this run verified that branch in source only.
+
+### Three-month demo profile · 7 December 2026
+
+Codex, `codex/goofy-ios-readiness` at `b7cfe6f`. Ushe requested a populated
+iPhone preview including weight. The demo uses a dedicated simulator with a
+fresh store, seeded from September through December. Acceptance is a normal
+app launch with populated Home, a multi-month weight chart and readable history.
+
+Local verification passed on “Goofy · Three-Month History Demo”. The profile
+spans 92 days with 47 weigh-ins, 61 workouts and 84 days of water logs.
+The simulator UI check captured Home, Body, the weight chart and measurement
+list, Water, Journal and Archive. The saved preview opens on the weight chart.
+This checkpoint covers the local demo only.

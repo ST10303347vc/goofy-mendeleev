@@ -49,8 +49,13 @@ struct TodayScreen: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var route: DashboardRoute?
+    @State private var pageWidth: CGFloat = 1
+    @State private var retainedPage: DashboardRoute?
+    @GestureState(resetTransaction: Transaction(animation: .easeOut(duration: 0.22))) private var pageTranslation: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var addingTask = false
     @State private var selectedPriority: UUID?
+    @State private var suppressTaskTapUntil = Date.distantPast
     @State private var actionsOpen = false
     @State private var bodyBack = false
     @State private var guidedWorkoutTarget: GuidedWorkoutTarget?
@@ -70,7 +75,10 @@ struct TodayScreen: View {
             .sorted { let l = model.progress($0.element), r = model.progress($1.element); return l == r ? $0.offset < $1.offset : l > r }.map(\.element)
     }
     private var waterAmount: Int { model.state.waterML[model.today] ?? 0 }
-    private var priorityIDs: [UUID] { priorities.map(\.id) }
+    private var homeTasks: [TrackerTask] {
+        priorities + model.state.tasks.filter { !$0.completed && !$0.priority && $0.parentID == nil }
+    }
+    private var priorityIDs: [UUID] { homeTasks.map(\.id) }
     private var overflow: Bool { typeSize >= .xLarge || verticalSizeClass == .compact }
 
     var body: some View {
@@ -89,26 +97,49 @@ struct TodayScreen: View {
                     }.frame(maxWidth: .infinity, maxHeight: .infinity)
                     missionActions.padding(16)
                 }.allowsHitTesting(popup == nil && route == nil).accessibilityHidden(popup != nil || route != nil)
+                    .offset(x: -CGFloat(pageIndex) * geometry.size.width + pageTranslation)
+                if let destination = displayedPage {
+                    homeDestinationPage(destination)
+                        .offset(x: CGFloat((destination == .tasks ? -1 : 1) - pageIndex) * geometry.size.width + pageTranslation)
+                }
                 if let popup { centeredPopup(popup, size: geometry.size) }
-                if let route, route != .health, !usesSheet(route) { centeredDestination(route, size: geometry.size) }
-            }
+                if let route, !usesFullScreen(route), !usesSheet(route) { centeredDestination(route, size: geometry.size) }
+            }.clipped()
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: pageIndex)
+                .transaction { if reduceMotion { $0.animation = nil } }
+                .onAppear { pageWidth = geometry.size.width }
+                .onChange(of: geometry.size.width) { pageWidth = $0 }
         }
         .background { HydrationBackground(fraction: min(1, Double(waterAmount) / 4_500)).ignoresSafeArea() }
         .onAppear { if selectedPriority == nil { selectedPriority = priorityIDs.first }; resolveWidgetDestination() }
         .onChange(of: model.widgetRouteRevision) { _ in resolveWidgetDestination() }
-        .onChange(of: priorityIDs) { ids in if selectedPriority.map({ !ids.contains($0) }) ?? true { selectedPriority = ids.first } }
+        .onChange(of: priorityIDs) { ids in
+            if selectedPriority.map({ !ids.contains($0) }) ?? true { selectedPriority = ids.first }
+            if let firstPriority = priorities.first, !priorities.contains(where: { $0.id == selectedPriority }) {
+                selectedPriority = firstPriority.id
+            }
+        }
         .onChange(of: workoutOccurrence) { _ in if popup == .workout { popup = nil } }
-        .onChange(of: popup) { value in popupTitleFocused = value != nil; if value == nil { resolveWidgetDestination() } }
-        .onChange(of: route) { value in if value == nil { resolveWidgetDestination() } }
+        .onChange(of: popup) { value in
+            popupTitleFocused = value != nil
+            if value != nil { retainedPage = nil } else { resolveWidgetDestination() }
+        }
+        .onChange(of: route) { value in
+            if let value { retainedPage = usesFullScreen(value) ? value : nil }
+            if value == nil { resolveWidgetDestination() }
+        }
+        .onChange(of: addingTask) { if $0 { retainedPage = nil } }
+        .task(id: pageRetentionKey) {
+            guard route == nil, pageTranslation == 0 else { return }
+            if !reduceMotion { try? await Task.sleep(nanoseconds: 240_000_000) }
+            guard !Task.isCancelled, route == nil, pageTranslation == 0 else { return }
+            retainedPage = nil
+        }
         .confirmationDialog("Discard this workout’s set progress?", isPresented: $discardWorkout, titleVisibility: .visible) {
             Button("Discard progress", role: .destructive) { model.perform { try $0.discardWorkoutProgress(session: next.session, day: workoutDay) } }
             Button("Keep progress", role: .cancel) {}
         } message: { Text("Clears its set counts and timer. No workout is logged and points and muscles stay unchanged.") }
         .sheet(item: sheetRoute, onDismiss: resolveWidgetDestination) { destination in toolSheet(destination) }
-        .fullScreenCover(isPresented: Binding(get: { route == .health }, set: { if !$0 { route = nil } }), onDismiss: resolveWidgetDestination) {
-            NavigationStack { HealthScreen(model: model) }
-                .environment(\.dismissDashboard, { route = nil }).preferredColorScheme(.light).tint(GoofyTheme.accent)
-        }
         .sheet(isPresented: $addingTask, onDismiss: resolveWidgetDestination) { TaskEditor(model: model) }
         .fullScreenCover(item: $guidedWorkoutTarget, onDismiss: resolveWidgetDestination) { target in GuidedWorkoutView(model: model, session: target.session, scheduledDay: target.day) }
         .sheet(item: $workoutReview, onDismiss: resolveWidgetDestination) { target in
@@ -134,7 +165,31 @@ struct TodayScreen: View {
     }
 
     private func usesSheet(_ destination: DashboardRoute) -> Bool {
-        [.tasks, .insights].contains(destination)
+        destination == .insights
+    }
+
+    private func usesFullScreen(_ destination: DashboardRoute) -> Bool {
+        destination == .tasks || destination == .health
+    }
+
+    private var pageIndex: Int { route == .tasks ? -1 : route == .health ? 1 : 0 }
+    private var pageRetentionKey: String { "\(route?.rawValue ?? "home")-\(pageTranslation == 0)-\(retainedPage?.rawValue ?? "none")" }
+    private var displayedPage: DashboardRoute? {
+        if let route { return usesFullScreen(route) ? route : nil }
+        guard popup == nil, !addingTask else { return nil }
+        if pageTranslation != 0 { return pageTranslation > 0 ? .tasks : .health }
+        return retainedPage
+    }
+    private var canActivateHomeControls: Bool { route == nil && pageTranslation == 0 && retainedPage == nil }
+    private var canPanPages: Bool { popup == nil && route == nil && !actionsOpen }
+
+    private func homeDestinationPage(_ destination: DashboardRoute) -> some View {
+        toolSheet(destination)
+            .id(destination.rawValue)
+            .background(GoofyTheme.paper)
+            .allowsHitTesting(route == destination)
+            .accessibilityHidden(route != destination)
+            .accessibilityAction(.escape) { route = nil }
     }
 
     private var sheetRoute: Binding<DashboardRoute?> {
@@ -159,45 +214,97 @@ struct TodayScreen: View {
         }.environment(\.dismissDashboard, { route = nil }).preferredColorScheme(.light).tint(GoofyTheme.accent)
     }
 
-    @ViewBuilder private func content(side: CGFloat, panelHeight: CGFloat?, detailHeight: CGFloat) -> some View {
+    private func content(side: CGFloat, panelHeight: CGFloat?, detailHeight: CGFloat) -> some View {
         VStack(spacing: 12) {
-            DayProgressPanel(model: model, height: panelHeight, onOpenTools: { actionsOpen = false; popup = .settings }, onOpenProgress: { actionsOpen = false; popup = .progress }, showFitness: model.state.fitnessVisible)
-            nextWorkoutLine
+            DayProgressPanel(model: model, height: panelHeight, onOpenTools: { guard canActivateHomeControls else { return }; actionsOpen = false; popup = .settings }, onOpenProgress: { guard canActivateHomeControls else { return }; actionsOpen = false; popup = .progress }, showFitness: model.state.fitnessVisible)
+                .simultaneousGesture(homePageSwipe).accessibilityElement(children: .contain)
+            nextWorkoutLine.simultaneousGesture(homePageSwipe)
             HStack(alignment: .top, spacing: 10) {
-                priorityPager.frame(width: side, height: typeSize.isAccessibilitySize ? max(900, side + 12 + detailHeight) : side + 12 + detailHeight)
+                VStack(spacing: 0) {
+                    priorityPager.fixedSize(horizontal: false, vertical: true)
+                        .simultaneousGesture(homePageSwipe)
+                    Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .contentShape(Rectangle()).gesture(homePageSwipe).accessibilityHidden(true)
+                }.frame(width: side, height: typeSize.isAccessibilitySize ? max(900, side + 12 + detailHeight) : side + 12 + detailHeight)
                 VStack(spacing: 12) {
-                    Button { bodyBack.toggle() } label: {
-                        BodyFigureView(side: bodyBack ? .back : .front, recoveries: model.allRecoveries, selectedMuscle: .constant(nil), isInteractive: false)
-                            .allowsHitTesting(false).accessibilityHidden(true)
-                            .padding(8).frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .background(GoofyTheme.paper).overlay(Rectangle().stroke(GoofyTheme.line)).contentShape(Rectangle())
-                    }.buttonStyle(.plain).foregroundStyle(GoofyTheme.ink)
-                        .highPriorityGesture(LongPressGesture(minimumDuration: 0.55).exclusively(before: TapGesture()).onEnded { value in
-                            switch value {
-                            case .first(let recognized): if recognized { actionsOpen = false; route = .health }
-                            case .second: bodyBack.toggle()
-                            }
-                        })
-                        .accessibilityLabel("Body, \(bodyBack ? "back" : "front") view")
-                        .accessibilityHint("Tap to rotate. Hold for full body details.")
-                        .accessibilityAction(named: Text("Rotate body")) { bodyBack.toggle() }
-                        .accessibilityAction(named: Text("Body details")) { route = .health }
-                        .accessibilityIdentifier("dashboard-health")
-                        .frame(height: side)
-                    homeWaterMeter.opacity(actionsOpen ? 0 : 1).allowsHitTesting(!actionsOpen).accessibilityHidden(actionsOpen).frame(height: typeSize.isAccessibilitySize ? max(200, detailHeight - 76) : max(68, detailHeight - 76))
+                    homeBody.frame(height: side)
+                    homeWaterMeter.opacity(actionsOpen ? 0 : 1).allowsHitTesting(!actionsOpen).accessibilityHidden(actionsOpen)
+                        .frame(height: typeSize.isAccessibilitySize ? max(200, detailHeight - 76) : max(68, detailHeight - 76))
                     Color.clear.frame(height: 64).accessibilityHidden(true)
-                }
+                }.contentShape(Rectangle()).simultaneousGesture(homePageSwipe)
+                    .accessibilityElement(children: .contain)
             }
-
         }
     }
 
+    private var homePageSwipe: some Gesture {
+        DragGesture(minimumDistance: 20, coordinateSpace: .global)
+            .updating($pageTranslation) { value, translation, transaction in
+                let distance = value.translation
+                guard abs(distance.width) > abs(distance.height) * 1.5,
+                      canPanPages else { return }
+                transaction.animation = nil
+                translation = min(pageWidth, max(-pageWidth, distance.width))
+            }
+            .onChanged { value in
+                let distance = value.translation
+                guard canPanPages, abs(distance.width) > abs(distance.height) * 1.5 else { return }
+                retainedPage = distance.width > 0 ? .tasks : .health
+            }
+            .onEnded { value in
+                let distance = value.translation
+                guard abs(distance.width) > abs(distance.height) * 1.5,
+                      canPanPages else { return }
+                let predicted = value.predictedEndTranslation.width
+                guard abs(distance.width) > pageWidth * 0.28 || abs(predicted) > pageWidth * 0.5 else { return }
+                let target = min(1, max(-1, pageIndex + (distance.width < 0 ? 1 : -1)))
+                actionsOpen = false
+                route = target == -1 ? .tasks : target == 1 ? .health : nil
+            }
+    }
+
+    private func openHomePage(_ destination: DashboardRoute) {
+        guard canActivateHomeControls else { return }
+        actionsOpen = false
+        retainedPage = destination
+        route = destination
+    }
+
+    private var homeBody: some View {
+        Button { rotateHomeBody() } label: {
+            BodyFigureView(side: bodyBack ? .back : .front, recoveries: model.allRecoveries, selectedMuscle: .constant(nil), isInteractive: false, showsSideLabel: false)
+                .allowsHitTesting(false).accessibilityHidden(true)
+                .padding(8).frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(GoofyTheme.paper)
+                .overlay(HomeBodyPanelBorder().stroke(GoofyTheme.line))
+                .overlay { HomeBodySignalPod(label: bodyBack ? "BACK" : "FRONT").allowsHitTesting(false).accessibilityHidden(true) }
+                .contentShape(Rectangle())
+        }.buttonStyle(.plain).foregroundStyle(GoofyTheme.ink)
+            .highPriorityGesture(LongPressGesture(minimumDuration: 0.55).exclusively(before: TapGesture()).onEnded { value in
+                switch value {
+                case .first(let recognized): if recognized { openHomePage(.health) }
+                case .second: rotateHomeBody()
+                }
+            })
+            .accessibilityLabel("Body, \(bodyBack ? "back" : "front") view")
+            .accessibilityHint("Tap to rotate. Hold for full body details. Swipe left for Body or right for Tasks.")
+            .accessibilityAction(named: Text("Rotate body")) { rotateHomeBody() }
+            .accessibilityAction(named: Text("Body details")) { openHomePage(.health) }
+            .accessibilityIdentifier("dashboard-health")
+    }
+
+    private func rotateHomeBody() {
+        guard canActivateHomeControls else { return }
+        bodyBack.toggle()
+    }
+
     private func logHomeWater() {
+        guard canActivateHomeControls else { return }
         guard waterAmount < 4_500 else { return }
         if model.perform({ try $0.logWater() }) { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
     }
 
-    private func openWaterDetails() { actionsOpen = false; popup = .water }
+    private func openWaterDetails() { guard canActivateHomeControls else { return }; actionsOpen = false; popup = .water }
 
     private var homeWaterMeter: some View {
         let bottle = min(3, waterAmount / 1_500 + 1)
@@ -396,7 +503,7 @@ struct TodayScreen: View {
     private var nextWorkoutLine: some View {
         Group {
             if hasExercises {
-                Button { actionsOpen = false; popup = .workout } label: { workoutLine(showChevron: true) }
+                Button { guard canActivateHomeControls else { return }; actionsOpen = false; popup = .workout } label: { workoutLine(showChevron: true) }
                     .buttonStyle(.plain).accessibilityIdentifier("workoutDetailsToggle")
                     .accessibilityHint("Opens exercise prescriptions")
             } else {
@@ -451,73 +558,99 @@ struct TodayScreen: View {
     }
 
     private var priorityPager: some View {
-        Group {
-            if priorities.isEmpty {
-                Button { route = .tasks } label: {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("PRIORITY").font(.caption2.monospaced()).tracking(1.2).foregroundStyle(GoofyTheme.muted)
-                        Spacer(minLength: 0)
-                        Text(model.state.tasks.isEmpty ? "A clear page." : "No open priorities.").font(.title3.weight(.medium)).foregroundStyle(GoofyTheme.ink)
-                        Text(model.state.tasks.isEmpty ? "Add your first task below." : "Your other tasks are still here.").font(.caption).foregroundStyle(GoofyTheme.muted)
-                        if !model.state.tasks.isEmpty {
-                            Text("\(model.state.tasks.filter { !$0.completed }.count) open · \(model.state.tasks.filter(\.completed).count) completed").font(.caption).foregroundStyle(GoofyTheme.muted)
+        VStack(alignment: .leading, spacing: 6) {
+            if let task = homeTasks.first(where: { $0.id == selectedPriority }) ?? homeTasks.first {
+                let index = homeTasks.firstIndex(where: { $0.id == task.id }) ?? 0
+                let currentStep = model.state.tasks.first { $0.parentID == task.id && !$0.completed }
+                HStack {
+                    Text(task.priority ? "PRIORITY" : "TASK").font(.caption.monospaced()).foregroundStyle(GoofyTheme.muted)
+                    Spacer(minLength: 0)
+                    Text("\(index + 1)").font(.caption.monospacedDigit())
+                        .accessibilityLabel("Task \(index + 1) of \(homeTasks.count)")
+                        .accessibilityIdentifier("priorityCurrentNumber")
+                }
+                Group {
+                    if typeSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: 8) {
+                            taskPreviewText(task, currentStep: currentStep)
+                            taskPreviewProgress(task)
                         }
-                        Spacer(minLength: 0)
-                        Label("All tasks", systemImage: "arrow.up.right").font(.subheadline.weight(.semibold)).foregroundStyle(GoofyTheme.ink)
-                    }.padding(16).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                        .background(GoofyTheme.paper).overlay(Rectangle().stroke(GoofyTheme.line)).contentShape(Rectangle())
-                }.buttonStyle(.plain).accessibilityIdentifier("allTasksCard")
-            } else {
-                TabView(selection: $selectedPriority) {
-                    ForEach(Array(priorities.enumerated()), id: \.element.id) { index, task in
-                        Button { route = .tasks } label: {
-                            VStack(alignment: .leading, spacing: 10) {
-                                HStack {
-                                    Text("PRIORITY").font(.caption2.monospaced()).tracking(1.1)
-                                    Spacer(minLength: 0)
-                                    Text("\(index + 1) / \(priorities.count)").font(.caption2.monospaced())
-                                }.foregroundStyle(GoofyTheme.muted)
-                                Text(task.title).font(.headline).foregroundStyle(GoofyTheme.ink).lineLimit(2)
-                                Text("\(model.progress(task))%")
-                                    .font(.system(size: 34, weight: .regular, design: .monospaced)).foregroundStyle(GoofyTheme.ink)
-                                RectangleProgress(fraction: Double(model.progress(task)) / 100, height: 3)
-                                if !task.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                                    Text(task.notes).font(.caption).foregroundStyle(GoofyTheme.muted).lineLimit(2)
-                                }
-                                prioritySteps(task)
-                                Spacer(minLength: 0)
-                                HStack { Text("All tasks"); Spacer(); Image(systemName: "arrow.up.right") }.font(.caption.weight(.medium)).foregroundStyle(GoofyTheme.ink)
-                            }.padding(16).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                                .background(GoofyTheme.paper).overlay(Rectangle().stroke(GoofyTheme.line)).contentShape(Rectangle())
+                    } else {
+                        HStack(alignment: .top, spacing: 12) {
+                            taskPreviewText(task, currentStep: currentStep)
+                            Spacer(minLength: 0)
+                            taskPreviewProgress(task)
                         }
-                        .buttonStyle(.plain).accessibilityIdentifier("priorityTaskCard")
-                        .accessibilityLabel(priorityAccessibilityLabel(task, index: index))
-                        .tag(Optional(task.id))
                     }
-                }.tabViewStyle(.page(indexDisplayMode: .never))
+                }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .accessibilityElement(children: .contain).accessibilityIdentifier("priorityTaskSummary")
+            } else {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("A clear page.").font(.headline)
+                    Text("Add a task below, or open all tasks.").font(.subheadline).foregroundStyle(GoofyTheme.muted)
+                }.frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+            }
+        }.foregroundStyle(GoofyTheme.ink).padding(14)
+            .background(GoofyTheme.paper).overlay(Rectangle().stroke(GoofyTheme.line))
+            .contentShape(Rectangle()).onTapGesture { if Date() >= suppressTaskTapUntil { openHomePage(.tasks) } }
+            .accessibilityElement(children: .contain).accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier((homeTasks.first(where: { $0.id == selectedPriority }) ?? homeTasks.first)?.priority == true ? "priorityTaskCard" : "allTasksCard")
+            .accessibilityLabel(currentTaskAccessibilityLabel)
+            .accessibilityHint("Swipe up for the next task or down for the previous task. Tap to open Tasks. Swipe horizontally to change page.")
+            .accessibilityAction { openHomePage(.tasks) }
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: browseTask(1)
+                case .decrement: browseTask(-1)
+                @unknown default: break
+                }
+            }
+            .accessibilityAction(named: Text("Next task")) { browseTask(1) }
+            .accessibilityAction(named: Text("Previous task")) { browseTask(-1) }
+            .highPriorityGesture(DragGesture(minimumDistance: 12, coordinateSpace: .global).onEnded { drag in
+                let distance = drag.translation
+                guard canActivateHomeControls, abs(distance.height) > 32,
+                      abs(distance.height) > abs(distance.width) * 1.5 else { return }
+                suppressTaskTapUntil = Date().addingTimeInterval(0.3)
+                browseTask(distance.height < 0 ? 1 : -1)
+            })
+
+    }
+
+    private func taskPreviewText(_ task: TrackerTask, currentStep: TrackerTask?) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(task.title).font(.headline).lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                .accessibilityIdentifier("priorityTaskTitle")
+            if let currentStep {
+                Text(currentStep.title).font(.caption).foregroundStyle(GoofyTheme.muted)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                    .accessibilityLabel("Next step: \(currentStep.title)")
+                    .accessibilityIdentifier("priorityCurrentSubtask")
             }
         }
+    }
+
+    private func taskPreviewProgress(_ task: TrackerTask) -> some View {
+        Text("\(model.progress(task))%").font(.subheadline.monospacedDigit())
+            .accessibilityIdentifier("priorityTaskProgress")
+    }
+
+    private var currentTaskAccessibilityLabel: String {
+        guard let task = homeTasks.first(where: { $0.id == selectedPriority }) ?? homeTasks.first else { return "All tasks. A clear page." }
+        let index = homeTasks.firstIndex { $0.id == task.id } ?? 0
+        return priorityAccessibilityLabel(task, index: index)
+    }
+
+    private func browseTask(_ offset: Int) {
+        guard !homeTasks.isEmpty else { return }
+        let index = homeTasks.firstIndex { $0.id == selectedPriority } ?? 0
+        selectedPriority = homeTasks[min(homeTasks.count - 1, max(0, index + offset))].id
     }
 
     private func priorityAccessibilityLabel(_ task: TrackerTask, index: Int) -> String {
         let steps = model.state.tasks.filter { $0.parentID == task.id }.prefix(3)
             .map { "\($0.completed ? "Complete" : "Open"): \($0.title)" }.joined(separator: ". ")
-        return "Priority \(index + 1) of \(priorities.count): \(task.title). \(model.progress(task)) percent. \(String(task.notes.prefix(240))). \(steps). Open all tasks."
-    }
-
-    @ViewBuilder private func prioritySteps(_ task: TrackerTask) -> some View {
-        let children = model.state.tasks.filter { $0.parentID == task.id }
-        if !children.isEmpty {
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(Array(children.prefix(3))) { child in
-                    HStack(alignment: .top, spacing: 6) {
-                        Image(systemName: child.completed ? "checkmark.square.fill" : "square").accessibilityHidden(true)
-                        Text(child.title).lineLimit(2)
-                    }.font(.caption).foregroundStyle(child.completed ? GoofyTheme.muted : GoofyTheme.ink)
-                }
-                if children.count > 3 { Text("+\(children.count - 3) more steps").font(.caption2).foregroundStyle(GoofyTheme.muted) }
-            }.frame(maxWidth: .infinity, alignment: .leading)
-        }
+        return "\(task.priority ? "Priority" : "Task") \(index + 1) of \(homeTasks.count): \(task.title). \(model.progress(task)) percent. \(String(task.notes.prefix(240))). \(steps). Open all tasks."
     }
 
     @ViewBuilder private func destinationView(_ destination: DashboardRoute) -> some View {
@@ -529,6 +662,71 @@ struct TodayScreen: View {
         case .data: AboutScreen(model: model)
         case .insights: GoofyInsightsView(model: model)
         case .tools: DashboardToolsScreen(model: model)
+        }
+    }
+}
+
+/// The signal passes through a real gap in the panel's trailing border.
+private enum HomeBodyPort {
+    static let bottomInset: CGFloat = 14
+    static let halfHeight: CGFloat = 5
+    static let trailingGutter: CGFloat = 12
+}
+
+private struct HomeBodyPanelBorder: Shape {
+    func path(in rect: CGRect) -> Path {
+        let portY = rect.maxY - HomeBodyPort.bottomInset
+        let top = portY - HomeBodyPort.halfHeight
+        let bottom = portY + HomeBodyPort.halfHeight
+        let edge = rect.maxX + HomeBodyPort.trailingGutter
+        return Path { path in
+            path.move(to: CGPoint(x: edge, y: top))
+            path.addLine(to: CGPoint(x: rect.maxX, y: top))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.minX, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: bottom))
+            path.addLine(to: CGPoint(x: edge, y: bottom))
+        }
+    }
+}
+
+private struct HomeBodySignalPod: View {
+    let label: String
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        GeometryReader { geometry in
+            let width = geometry.size.width
+            let podWidth = max(58, width - 16)
+            let y = geometry.size.height - HomeBodyPort.bottomInset
+            let edge = width + HomeBodyPort.trailingGutter
+            let inlet = (width + podWidth) / 2
+            let travel = edge - inlet + 8
+            ZStack(alignment: .topLeading) {
+                Rectangle().fill(GoofyTheme.atlasEdge)
+                    .frame(width: edge - inlet, height: 4)
+                    .position(x: (inlet + edge) / 2, y: y)
+                Text(label).font(.caption2.weight(.bold)).tracking(0.8)
+                    .dynamicTypeSize(...DynamicTypeSize.large).lineLimit(1)
+                    .foregroundStyle(GoofyTheme.ink)
+                    .padding(.vertical, 3)
+                    .frame(width: podWidth)
+                    .background(GoofyTheme.atlasSkin)
+                    .overlay(Rectangle().strokeBorder(GoofyTheme.atlasEdge))
+                    .overlay(alignment: .trailing) {
+                        Rectangle().fill(GoofyTheme.soft).frame(width: 10)
+                    }
+                    .position(x: width / 2, y: y)
+                TimelineView(.animation(minimumInterval: 1.0 / 24, paused: reduceMotion)) { context in
+                    let phase = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.6) / 1.6
+                    let x = reduceMotion ? inlet - 5 : edge - CGFloat(phase) * travel
+                    Rectangle().fill(GoofyTheme.paper)
+                        .frame(width: 5, height: 2)
+                        .position(x: x, y: y)
+                }
+            }
         }
     }
 }

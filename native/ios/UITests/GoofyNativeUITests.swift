@@ -36,6 +36,49 @@ final class GoofyNativeUITests: XCTestCase {
         let attachment = XCTAttachment(screenshot: app.screenshot()); attachment.name = name; attachment.lifetime = .keepAlways; add(attachment)
     }
 
+    func testHomeSwipesOpenTasksAndBody() throws {
+        let app = launch()
+        let body = app.buttons["dashboard-health"]
+        let card = app.buttons["allTasksCard"]
+        let start = card.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 1))
+            .withOffset(CGVector(dx: 0, dy: 30))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 40, dy: 0)),
+                    withVelocity: .slow, thenHoldForDuration: 0.4)
+        let settledHome = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: body)
+        XCTAssertEqual(XCTWaiter.wait(for: [settledHome], timeout: 3), .completed)
+        XCTAssertFalse(app.navigationBars["Tasks"].exists)
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: app.frame.width * 0.53, dy: 0)),
+                    withVelocity: .slow, thenHoldForDuration: 0.6)
+        XCTAssertTrue(app.navigationBars["Tasks"].waitForExistence(timeout: 5))
+        closeTool(app)
+        let leftSwipeStart = body.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        leftSwipeStart.press(forDuration: 0.05, thenDragTo: leftSwipeStart.withOffset(CGVector(dx: -app.frame.width * 0.5, dy: 0)))
+        XCTAssertTrue(app.otherElements["bodyFrontMap"].waitForExistence(timeout: 5))
+        closeTool(app)
+        XCTAssertTrue(body.isHittable)
+        XCTAssertEqual(body.label, "Body, front view")
+        screenshot(app, "Home-two-columns")
+        body.press(forDuration: 0.8)
+        XCTAssertTrue(app.otherElements["bodyFrontMap"].waitForExistence(timeout: 5))
+    }
+
+    func testHomeBodyAtAccessibilitySize() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-goofy-ui-testing", UUID().uuidString,
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        let body = app.buttons["dashboard-health"]
+        for _ in 0..<5 {
+            if body.isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(body.isHittable)
+        screenshot(app, "Home-two-columns-accessibility")
+        let leftSwipeStart = body.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        leftSwipeStart.press(forDuration: 0.05, thenDragTo: leftSwipeStart.withOffset(CGVector(dx: -app.frame.width * 0.5, dy: 0)))
+        XCTAssertTrue(app.otherElements["bodyFrontMap"].waitForExistence(timeout: 5))
+    }
+
     func testMarkupGearHistoryProgressAndBodyGestures() throws {
         let app = launch()
         XCTAssertEqual(app.scrollViews.count, 0)
@@ -170,10 +213,15 @@ final class GoofyNativeUITests: XCTestCase {
         XCTAssertTrue(nested.isHittable)
         screenshot(app, "Dashboard-nested-priority-mini")
         openAdd(app); saveTask(app, title: "Second priority", priority: true)
-        nested.swipeLeft()
+        nested.swipeUp()
         let second = app.buttons.matching(identifier: "priorityTaskCard").matching(NSPredicate(format: "label CONTAINS %@", "Second priority")).firstMatch
         XCTAssertTrue(second.isHittable)
-        second.tap()
+        second.swipeDown()
+        XCTAssertTrue(nested.isHittable)
+        nested.swipeLeft()
+        XCTAssertTrue(app.otherElements["bodyFrontMap"].waitForExistence(timeout: 5))
+        closeTool(app)
+        nested.tap()
         XCTAssertTrue(app.navigationBars["Tasks"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Ordinary project")).firstMatch.exists)
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Second priority")).firstMatch.exists)
@@ -186,6 +234,16 @@ final class GoofyNativeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["dashboardAIButton"].isHittable)
         screenshot(app, "Dashboard-action-fan-mini")
         app.buttons["dashboardFAB"].tap()
+        app.terminate()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        for _ in 0..<5 {
+            if nested.isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(nested.isHittable)
+        nested.swipeUp()
+        XCTAssertTrue(second.waitForExistence(timeout: 5))
     }
     func testPrioritySurfaceShowsNotesAndCompletedSteps() throws {
         let app = launch()
@@ -201,6 +259,7 @@ final class GoofyNativeUITests: XCTestCase {
         XCTAssertTrue(card.label.contains("Review the brief before work."))
         XCTAssertTrue(card.label.contains("Complete: Prepare kit"))
         XCTAssertTrue(card.label.contains("Open: Review route"))
+        XCTAssertEqual(app.staticTexts["priorityCurrentSubtask"].label, "Next step: Review route")
         XCTAssertEqual(app.scrollViews.count, 0)
         XCTAssertFalse(app.buttons["priorityDetailButton"].exists)
         screenshot(app, "Dashboard-priority-notes-steps-mini")
@@ -212,7 +271,13 @@ final class GoofyNativeUITests: XCTestCase {
         XCTAssertTrue(meter.isHittable)
         XCTAssertGreaterThanOrEqual(meter.frame.width, 44)
         XCTAssertGreaterThanOrEqual(meter.frame.height, 44)
-        XCTAssertGreaterThan(meter.frame.minY, app.buttons["dashboard-health"].frame.maxY)
+        let body = app.buttons["dashboard-health"]
+        let card = app.buttons["allTasksCard"]
+        XCTAssertLessThan(card.frame.maxX, body.frame.minX)
+        XCTAssertEqual(card.frame.minY, body.frame.minY, accuracy: 1)
+        XCTAssertLessThan(card.frame.height, body.frame.height)
+        XCTAssertGreaterThan(meter.frame.minY, body.frame.maxY)
+        XCTAssertEqual(meter.frame.midX, body.frame.midX, accuracy: 1)
         XCTAssertLessThan(meter.frame.maxY, app.buttons["dashboardFAB"].frame.minY)
         XCTAssertEqual(app.scrollViews.count, 0)
         meter.tap()

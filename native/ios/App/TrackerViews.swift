@@ -431,6 +431,7 @@ struct BodyFigureView: View {
     let recoveries: [MuscleGroup: MuscleRecovery]
     @Binding var selectedMuscle: MuscleGroup?
     var isInteractive = true
+    var showsSideLabel = true
 
     var body: some View {
         VStack(spacing: 2) {
@@ -523,6 +524,7 @@ struct BodyFigureView: View {
                 .padding(.horizontal, 6)
                 .padding(.vertical, 1)
                 .background(GoofyTheme.atlasSurface)
+                .opacity(showsSideLabel ? 1 : 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
