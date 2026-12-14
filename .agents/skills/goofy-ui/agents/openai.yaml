@@ -1,0 +1,4 @@
+interface:
+  display_name: "Goofy UI"
+  short_description: "Apply Goofy’s iPhone design and gesture rules"
+  default_prompt: "Use $goofy-ui to design or review this Goofy iPhone feature."

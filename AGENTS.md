@@ -11,3 +11,5 @@ Read `docs/NATIVE-MIGRATION.md` for native platform scope and data boundaries.
 - Desktop and iPhone currently have independent stores. Add explicit cross-platform contracts and tested migrations before synchronization.
 - Local `ios/animeworkout-reference/` copies are reference material, not canonical applications.
 - Preserve unrelated local edits. Never copy local databases, credentials, caches or device state into commits.
+
+For every Goofy iOS UI plan, implementation or review, read and apply [Goofy UI](.agents/skills/goofy-ui/SKILL.md). Its rules take precedence over conflicting examples in existing views.
